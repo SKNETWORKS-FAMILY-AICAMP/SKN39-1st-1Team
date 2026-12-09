@@ -1,0 +1,30 @@
+[project]
+name = "python-practice"
+version = "0.1.0"
+requires-python = ">=3.13.17"
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "colorama",
+    "emoji",
+    "humanize",
+    "keras>=3.15.1",
+    "lxml>=6.2.1",
+    "matplotlib>=3.11.2",
+    "mysql-connector-python>=26.10.0",
+    "numpy>=2.5.5",
+    "pandas>=3.1.1",
+    "pyfiglet",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+    "scikit-learn>=1.9.1",
+    "scipy>=1.18.1",
+    "seaborn>=0.13.2",
+    "selenium>=4.54.0",
+    "streamlit>=1.68.0",
+    "tabulate",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+]
