@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="236" height="40" viewBox="0 0 236 40" role="img" aria-label="SilverDrive Korea">
+  <rect x="1" y="2" width="36" height="36" rx="10" fill="#1F3A5F"/>
+  <path d="M11 34 C 15.5 26, 23 24.5, 20.5 17 S 24.5 9, 29.5 8" stroke="#FFFFFF" stroke-width="4.2" fill="none" stroke-linecap="round"/>
+  <path d="M11 34 C 15.5 26, 23 24.5, 20.5 17 S 24.5 9, 29.5 8" stroke="#1F3A5F" stroke-width="1.1" stroke-dasharray="2.4 2.8" fill="none" stroke-linecap="round"/>
+  <circle cx="29" cy="11" r="4.6" fill="#3AA68F" stroke="#FFFFFF" stroke-width="1.8"/>
+  <text x="46" y="26.5" font-family="'Segoe UI', 'Malgun Gothic', -apple-system, sans-serif" font-size="19" font-weight="700" fill="#1F3A5F" letter-spacing="-0.3">SilverDrive</text>
+  <text x="155" y="26.5" font-family="'Segoe UI', 'Malgun Gothic', -apple-system, sans-serif" font-size="19" font-weight="500" fill="#3AA68F" letter-spacing="-0.3">Korea</text>
+</svg>

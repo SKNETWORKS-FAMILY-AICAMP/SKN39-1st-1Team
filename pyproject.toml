@@ -1,6 +1,8 @@
 [project]
-name = "python-practice"
+name = "silverdrive-korea"
 version = "0.1.0"
+description = "SilverDrive Korea — 전국 고령운전 안전진단 & 면허·차량 통합 가이드 (SKN39 1차 1팀)"
+readme = "README.md"
 requires-python = ">=3.13.17"
 dependencies = [
     "beautifulsoup4>=4.15.0",
@@ -13,6 +15,8 @@ dependencies = [
     "mysql-connector-python>=26.10.0",
     "numpy>=2.5.5",
     "pandas>=3.1.1",
+    "plotly>=6.0",
+    "pymysql>=1.1",
     "pyfiglet",
     "python-dotenv>=1.2.4",
     "requests>=2.34.2",

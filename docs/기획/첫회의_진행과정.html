@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SilverDrive Korea — 착수 실행 가이드 &amp; 실데이터 구조·전처리 매뉴얼</title>
+<meta name="description" content="회의 확정 4대 기능, 직접 검증한 공공데이터·크롤링 DOM 구조, 시군구 표준화 및 전처리 실전 가이드" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="SilverDrive Korea — 프로젝트 착수 실행 가이드" />
+<meta property="og:description" content="공공 3종 + BS4/Selenium 실제 구조 검증 및 전처리·분업 플레이북" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%232563eb'/><text x='32' y='43' text-anchor='middle' font-size='28' font-weight='900' fill='white' font-family='sans-serif'>SD</text></svg>" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    background:
+      radial-gradient(circle at 14% 5%, rgba(37, 99, 235, 0.16), transparent 35%),
+      radial-gradient(circle at 86% 10%, rgba(16, 185, 129, 0.10), transparent 32%),
+      #050811;
+    color: #f8fafc;
+    line-height: 1.58;
+    font-size: 13.5px;
+    min-height: 100vh;
+    padding: 22px 16px 40px;
+  }
+  .deploy-wrap { max-width: 1180px; margin: 0 auto; }
+
+  /* Outer Mode Bar */
+  .top-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 12px;
+  }
+  .top-note { font-size: 12px; color: var(--muted-foreground, #94a3b8); display: flex; align-items: center; gap: 7px; }
+  .live-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #10b981;
+    box-shadow: 0 0 8px #10b981; display: inline-block;
+  }
+  .mode-btn {
+    padding: 7px 13px; border-radius: var(--radius, 8px);
+    border: 1px solid var(--border, #334155);
+    background: var(--secondary, #1e293b); color: var(--secondary-foreground, #e2e8f0);
+    font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s;
+  }
+  .mode-btn:hover { background: var(--accent, #334155); color: var(--accent-foreground, #ffffff); }
+
+  /* =========================================================
+     SCOPED DARK PLAYBOOK STAGE (.pb-stage)
+     ========================================================= */
+  .pb-stage {
+    background:
+      radial-gradient(circle at 8% 6%, rgba(56, 189, 248, 0.14), transparent 36%),
+      radial-gradient(circle at 92% 10%, rgba(16, 185, 129, 0.11), transparent 34%),
+      radial-gradient(circle at 50% 96%, rgba(139, 92, 246, 0.09), transparent 38%),
+      #070b14;
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: var(--radius, 14px);
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  }
+
+  .pb-hero {
+    padding: 20px 22px 16px;
+    background: rgba(15, 23, 42, 0.9);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  }
+  .pb-hero-top {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px;
+  }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    background: rgba(30, 41, 59, 0.85); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25);
+  }
+  .pill.cyan { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4); }
+  .pill.green { background: rgba(16, 185, 129, 0.16); color: #34d399; border-color: rgba(16, 185, 129, 0.4); }
+  .pill.warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4); }
+  .pill.danger { background: rgba(244, 63, 94, 0.16); color: #fb7185; border-color: rgba(244, 63, 94, 0.45); }
+  .pill.purple { background: rgba(139, 92, 246, 0.18); color: #c4b5fd; border-color: rgba(139, 92, 246, 0.42); }
+
+  .pb-title { font-size: 20px; font-weight: 800; color: #f8fafc; letter-spacing: -0.02em; margin-bottom: 5px; }
+  .pb-sub { font-size: 13px; color: #94a3b8; }
+
+  /* Tabs inside stage */
+  .pb-tabs {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    padding: 10px 18px;
+    background: rgba(15, 23, 42, 0.58);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  }
+  .tab-btn {
+    padding: 7px 13px; border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    background: rgba(30, 41, 59, 0.55); color: #94a3b8;
+    font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.16s;
+  }
+  .tab-btn:hover { color: #f8fafc; border-color: rgba(56, 189, 248, 0.45); background: rgba(30, 41, 59, 0.9); }
+  .tab-btn.active {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.94), rgba(14, 165, 233, 0.9));
+    color: #ffffff; border-color: rgba(125, 211, 252, 0.55);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.3);
+  }
+
+  .pb-body { padding: 18px; }
+  .sec { display: none; }
+  .sec.active, body.show-all .sec { display: block; margin-bottom: 18px; }
+  body.show-all .pb-tabs { display: none; }
+
+  /* Glass Cards & Layouts */
+  .glass {
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.17);
+    border-radius: 12px; padding: 16px 18px; margin-bottom: 14px;
+  }
+  .g-title {
+    font-size: 15px; font-weight: 800; color: #f8fafc;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 8px;
+  }
+  .g-desc { font-size: 12.5px; color: #94a3b8; margin-bottom: 12px; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 11px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; }
+
+  .sub-card {
+    background: rgba(30, 41, 59, 0.5);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 10px; padding: 13px 14px;
+  }
+  .sub-card.accent-cyan { border-top: 2px solid #38bdf8; }
+  .sub-card.accent-green { border-top: 2px solid #10b981; }
+  .sub-card.accent-warn { border-top: 2px solid #f59e0b; }
+  .sub-card.accent-danger { border-top: 2px solid #f43f5e; }
+  .sub-card.accent-purple { border-top: 2px solid #8b5cf6; }
+  .sub-card h4 { font-size: 13.5px; font-weight: 800; color: #f8fafc; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .sub-card p, .sub-card li { font-size: 12.2px; color: #cbd5e1; }
+  .sub-card ul { padding-left: 16px; margin-top: 5px; }
+  .sub-card li { margin-bottom: 3px; }
+
+  .callout {
+    border-radius: 10px; padding: 13px 15px; margin-bottom: 12px;
+    background: rgba(30, 41, 59, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-left: 4px solid #38bdf8;
+    font-size: 12.5px; color: #e2e8f0;
+  }
+  .callout.warn { border-left-color: #f59e0b; background: rgba(245, 158, 11, 0.08); }
+  .callout.danger { border-left-color: #f43f5e; background: rgba(244, 63, 94, 0.08); }
+  .callout.good { border-left-color: #10b981; background: rgba(16, 185, 129, 0.08); }
+  .callout-t { font-weight: 800; font-size: 13px; margin-bottom: 4px; color: #f8fafc; }
+
+  /* Tables */
+  .tbl-wrap { overflow-x: auto; border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid rgba(148, 163, 184, 0.12); vertical-align: top; }
+  th { background: rgba(30, 41, 59, 0.85); color: #94a3b8; font-weight: 700; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+
+  /* SVG Box */
+  .svg-bg {
+    background:
+      linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+      rgba(7, 11, 20, 0.78);
+    background-size: 22px 22px;
+    border: 1px solid rgba(56, 189, 248, 0.18);
+    border-radius: 10px; padding: 12px; overflow-x: auto;
+  }
+  .svg-bg svg { width: 100%; height: auto; display: block; }
+
+  /* Code & Details */
+  code.ic {
+    font-family: var(--font-mono, ui-monospace, Menlo, Consolas, monospace);
+    font-size: 11px; padding: 1px 5px; border-radius: 4px;
+    background: rgba(15, 23, 42, 0.9); color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.22);
+  }
+  pre.code-blk {
+    background: rgba(7, 11, 20, 0.9);
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    border-radius: 9px; padding: 11px 13px; overflow-x: auto;
+    font-family: var(--font-mono, ui-monospace, Menlo, Consolas, monospace);
+    font-size: 11.3px; color: #e2e8f0; line-height: 1.5;
+    margin-top: 8px;
+  }
+  details.acc {
+    background: rgba(7, 11, 20, 0.75);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 9px; padding: 9px 12px; margin-top: 8px;
+  }
+  details.acc summary { cursor: pointer; font-weight: 700; font-size: 12px; color: #7dd3fc; user-select: none; }
+
+  /* Interactive Checklist */
+  .chk-list { display: grid; gap: 7px; }
+  .chk-item {
+    display: flex; align-items: flex-start; gap: 9px;
+    background: rgba(30, 41, 59, 0.5); border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 9px; padding: 9px 12px; cursor: pointer; transition: all 0.15s;
+    font-size: 12.5px; color: #e2e8f0;
+  }
+  .chk-item:hover { border-color: rgba(56, 189, 248, 0.4); }
+  .chk-item.done { opacity: 0.62; text-decoration: line-through; border-color: rgba(16, 185, 129, 0.4); }
+  .chk-item input { margin-top: 3px; accent-color: #10b981; cursor: pointer; }
+
+  /* Step Cards */
+  .step-flow { display: grid; gap: 10px; }
+  .step-row {
+    display: grid; grid-template-columns: 78px 1fr; gap: 12px; align-items: stretch;
+    background: rgba(30, 41, 59, 0.46); border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 10px; padding: 12px 14px;
+  }
+  @media (max-width: 560px) { .step-row { grid-template-columns: 1fr; } }
+  .step-num {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(37, 99, 235, 0.2); border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 8px; padding: 8px 6px; text-align: center;
+  }
+  .step-num span { font-size: 10px; color: #7dd3fc; font-weight: 700; }
+  .step-num strong { font-size: 16px; color: #ffffff; }
+
+  a.ext { color: #38bdf8; text-decoration: none; font-weight: 700; }
+  a.ext:hover { text-decoration: underline; }
+
+  .copy-btn {
+    padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    border: 1px solid rgba(56, 189, 248, 0.38); background: rgba(56, 189, 248, 0.14);
+    color: #7dd3fc; cursor: pointer;
+  }
+  .copy-btn:hover { background: rgba(56, 189, 248, 0.28); color: #ffffff; }
+
+  .pb-footer {
+    padding: 11px 18px; background: rgba(15, 23, 42, 0.9);
+    border-top: 1px solid rgba(148, 163, 184, 0.15);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    font-size: 11px; color: #64748b;
+  }
+</style>
+</head>
+<body>
+<div class="deploy-wrap">
+
+  <!-- Outer Mode Bar -->
+  <div class="top-bar">
+    <div class="top-note">
+      <span class="live-dot"></span>
+      <span>실제 사이트 접속 · HTML DOM · GeoJSON 구조 직접 검증 완료 (2026-12-08 기준)</span>
+    </div>
+    <button class="mode-btn" id="toggleAllBtn" type="button">📄 전체 섹션 한 번에 보기</button>
+  </div>
+
+  <!-- Main Unified Playbook Stage -->
+  <div class="pb-stage">
+    <!-- Hero -->
+    <header class="pb-hero">
+      <div class="pb-hero-top">
+        <div>
+          <div class="badge-row">
+            <span class="pill cyan">SKN 1차 프로젝트 착수 실행 매뉴얼</span>
+            <span class="pill green">회의 확정 4대 기능 기준</span>
+            <span class="pill purple">실데이터·DOM 구조 직접 검증</span>
+          </div>
+          <h1 class="pb-title">🚗 SilverDrive Korea — 프로젝트 착수 · 데이터 수집 · 전처리 실전 가이드</h1>
+          <p class="pb-sub">팀 회의에서 확정한 <strong>4대 핵심 기능 &amp; 지역 분할 기준</strong>을 바탕으로, <strong>무엇을 어디서 수집하고 어떤 순서·방식으로 전처리해야</strong> 수월하게 구현되는지 한눈에 집약했습니다.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="pb-tabs" id="pbTabs">
+      <button class="tab-btn active" data-tab="plan">1. 회의 확정 기획 &amp; 지역 기준</button>
+      <button class="tab-btn" data-tab="roadmap">2. 준비물 &amp; 6단계 실행 순서</button>
+      <button class="tab-btn" data-tab="sources">3. 실데이터 출처 &amp; 실제 구조 🔍</button>
+      <button class="tab-btn" data-tab="prep">4. 기능별 맞춤 전처리 매뉴얼 ⚙️</button>
+      <button class="tab-btn" data-tab="team">5. 3인 분업 &amp; 최종 폴더 구조</button>
+    </nav>
+
+    <div class="pb-body">
+
+      <!-- ==================== TAB 1: MEETING PLAN & REGION RULE ==================== -->
+      <section class="sec active" id="tab-plan">
+        <div class="glass">
+          <div class="g-title">
+            <span>📌 회의 확정 4대 핵심 기능 &amp; 과제 필수 요구사항 커버리지</span>
+            <span class="pill green">필수 목표 5개 · 100% 충족</span>
+          </div>
+          <p class="g-desc">과제 원문(전국 자동차 등록 현황 + 기업 FAQ / BS4 · Selenium · MySQL · Streamlit)을 군더더기 없이 100% 충족하는 최적 스코프입니다.</p>
+          <div class="grid-4">
+            <div class="sub-card accent-cyan">
+              <h4>🗺️ ① 전국 관제 &amp; 진단</h4>
+              <p>특·광역시 구 단위 + 도 지역 시/군 단위로 <strong>고령화율 · 차량 의존도 · 고령사고 치사율</strong>을 지도·게이지로 진단하고, 하단에 맞춤 FAQ를 자동 추천.</p>
+            </div>
+            <div class="sub-card accent-green">
+              <h4>⚖️ ② 1:1 지역 비교</h4>
+              <p>사용자가 두 지역(예: <strong>부모님 댁 vs 내 거주지</strong>)을 나란히 선택해 4대 안전 지표와 치사율 배수 격차를 대칭 차트로 정면 비교.</p>
+            </div>
+            <div class="sub-card accent-purple">
+              <h4>📅 ③ 연도별 4사분면 추이</h4>
+              <p>2021년 vs 2024년(또는 최신) 두 시점을 비교해 <strong>고위험 영역(고령화↑·치사율↑)</strong>으로 이동한 궤적과 급상승 지역 Top 5를 SQL <code class="ic">LAG()</code>로 분석.</p>
+            </div>
+            <div class="sub-card accent-warn">
+              <h4>💬 ④ 통합 FAQ 검색</h4>
+              <p>공공기관(<strong>BS4</strong>)의 적성검사·면허반납 FAQ와 제조사(<strong>Selenium</strong>)의 ADAS 안전기능 FAQ를 정규식 마스킹 후 통합 검색.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass">
+          <div class="g-title">
+            <span>📐 회의 핵심 결정: 지역 분할 기준 &amp; 실데이터 매칭 전략</span>
+            <span class="pill warn">전처리 전 반드시 합의</span>
+          </div>
+          <div class="callout good">
+            <div class="callout-t">✅ 회의 기준 정리</div>
+            <p>• <strong>특별시·광역시 (서울·부산·대구·인천·광주·대전·울산 + 세종)</strong> → <strong>구(·군) 단위</strong>로 세분화 비교 (예: 서울 강남구, 부산 영도구)<br>
+            • <strong>도 지역 (경기·강원·충북·충남·전북·전남·경북·경남·제주)</strong> → <strong>일반시 하위 구(수원시 장안구 등)는 '시 단위(수원시)'로 통합</strong>, 인구 적은 지역은 <strong>시·군 단위 유지 또는 권역 묶음</strong></p>
+          </div>
+
+          <div class="grid-2">
+            <div class="sub-card accent-cyan">
+              <h4>⭐ [강력 추천] 도 지역 = '시·군' 단위 (일반시 구만 통합)</h4>
+              <ul>
+                <li><strong>처리 규칙:</strong> <code class="ic">수원시장안구/권선구/팔달구/영통구</code> → <code class="ic">경기도 수원시</code>로 합산 (총 11개 일반시의 32개 구를 시 단위로 통합 → 전국 <strong>약 229개 표준 단위</strong>)</li>
+                <li><strong>장점 ①:</strong> 국토부·KOSIS·TAAS·지도(GeoJSON) 원본 구조와 <strong>1:1 자동 매칭</strong>되어 가공이 가장 빠름</li>
+                <li><strong>장점 ②:</strong> 경북 의성군·전남 고흥군 같은 초고령·지방소멸 지역의 높은 치사율이 희석되지 않고 극명하게 드러남</li>
+              </ul>
+            </div>
+            <div class="sub-card accent-warn">
+              <h4>🧩 [대안] 인구 적은 '군'을 도 권역으로 더 묶는 경우</h4>
+              <ul>
+                <li><strong>처리 규칙:</strong> 인구 5만 미만 '군'들을 <code class="ic">경북 소규모 군권역</code> 등으로 합산</li>
+                <li><strong>구현 주의점:</strong> ① 합칠 인구 기준선을 팀이 임의로 정해야 하고, ② 지도(GeoJSON) 경계를 합치는 <code class="ic">geopandas.dissolve()</code> 작업이 추가됨</li>
+                <li><strong>절충 팁:</strong> DB에는 <strong>229개 시·군·구 원단위로 깔끔하게 저장</strong>하고, Streamlit 화면 필터에서만 <em>"인구 5만 미만 군 묶어보기"</em> 토글을 두면 두 마리 토끼를 다 잡습니다!</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: PREREQUISITES & 6-STEP ROADMAP ==================== -->
+      <section class="sec" id="tab-roadmap">
+        <div class="glass">
+          <div class="g-title">
+            <span>🧰 프로젝트 시작 전 필수 준비물 체크리스트</span>
+            <button class="copy-btn" id="copyPipBtn" type="button">📋 pip 설치 명령어 복사</button>
+          </div>
+          <p class="g-desc">클릭해서 준비 완료 여부를 체크해 보세요. 모든 팀원이 동일한 Python·MySQL 환경에서 시작해야 충돌이 없습니다.</p>
+          <div class="chk-list" id="prepChecks">
+            <label class="chk-item"><input type="checkbox" /><span><strong>Python 3.10+ &amp; 가상환경(venv/conda)</strong> 통일 세팅</span></label>
+            <label class="chk-item"><input type="checkbox" /><span><strong>MySQL 8.0+ 서버 &amp; Workbench</strong> 설치 (공용 DB 스키마명 예: <code class="ic">silverdrive_db</code> 통일, 문자셋 <code class="ic">utf8mb4</code>)</span></label>
+            <label class="chk-item"><input type="checkbox" /><span><strong>필수 라이브러리 설치:</strong> <code class="ic">pip install pandas openpyxl requests beautifulsoup4 selenium webdriver-manager pymysql sqlalchemy streamlit plotly</code></span></label>
+            <label class="chk-item"><input type="checkbox" /><span><strong>Chrome 브라우저 최신화</strong> (Selenium 동적 크롤링 실행용)</span></label>
+            <label class="chk-item"><input type="checkbox" /><span><strong>GitHub 팀 레포지토리 &amp; <code class="ic">.env</code> 파일</strong> (MySQL 비밀번호는 절대 Git에 올리지 않고 <code class="ic">.gitignore</code> 등록)</span></label>
+          </div>
+        </div>
+
+        <div class="glass">
+          <div class="g-title"><span>🧭 프로젝트 진행 순서 (0단계 → 5단계 실행 로드맵)</span></div>
+          <div class="step-flow">
+            <div class="step-row">
+              <div class="step-num"><span>STEP</span><strong>01</strong></div>
+              <div>
+                <h4 style="color:#f8fafc;margin-bottom:4px;">공공 통계 3종 + 지도 GeoJSON 일괄 확보 <span class="pill green" style="margin-left:6px;">소요 30분 · API 승인 불필요</span></h4>
+                <p style="font-size:12.2px;color:#cbd5e1;">KOSIS(자동차 등록 + 고령인구) · TAAS/공공데이터포털(고령운전자 사고)에서 <strong>2021년 &amp; 2024년(최신 확정연도)</strong> CSV/Excel을 내려받아 <code class="ic">data/raw/</code>에 저장 + GitHub에서 한국 시군구 GeoJSON 1개 다운로드.</p>
+              </div>
+            </div>
+            <div class="step-row">
+              <div class="step-num"><span>STEP</span><strong>02</strong></div>
+              <div>
+                <h4 style="color:#f8fafc;margin-bottom:4px;">FAQ 듀얼 크롤러 개발 (BS4 + Selenium 병렬 진행) <span class="pill cyan" style="margin-left:6px;">소요 0.5~1일</span></h4>
+                <p style="font-size:12.2px;color:#cbd5e1;">• <strong>정적 BS4:</strong> 한국교통안전공단(TS) FAQ + 도로교통공단 고령운전자 안내 수집<br>• <strong>동적 Selenium:</strong> 현대자동차 · 기아 고객지원 FAQ에서 ADAS/안전/점검 키워드 수집 → <code class="ic">data/raw/faq_*.csv</code> 저장.</p>
+              </div>
+            </div>
+            <div class="step-row">
+              <div class="step-num"><span>STEP</span><strong>03</strong></div>
+              <div>
+                <h4 style="color:#f8fafc;margin-bottom:4px;">표준 시군구 마스터(<code class="ic">REGIONS</code>) 구축 &amp; 통합 전처리 <span class="pill warn" style="margin-left:6px;">가장 핵심 · 소요 0.5~1일</span></h4>
+                <p style="font-size:12.2px;color:#cbd5e1;">국토부 <code class="ic">'계'</code> 행 제거 → 일반시 하위 구를 시 단위로 합산 → 강원·전북·군위군 지명 통일 → GeoJSON 5자리 코드 매핑 → FAQ 정규식 마스킹 및 3단계 태깅 완료.</p>
+              </div>
+            </div>
+            <div class="step-row">
+              <div class="step-num"><span>STEP</span><strong>04</strong></div>
+              <div>
+                <h4 style="color:#f8fafc;margin-bottom:4px;">MySQL DB 스키마 생성 · 데이터 적재 · <code class="ic">VIEW</code> 작성 <span class="pill purple" style="margin-left:6px;">소요 0.5일</span></h4>
+                <p style="font-size:12.2px;color:#cbd5e1;">5개 테이블(<code class="ic">regions</code>, <code class="ic">car_registrations</code>, <code class="ic">elderly_population</code>, <code class="ic">elderly_accidents</code>, <code class="ic">faq_items</code>) 적재 후 파생지표 뷰(<code class="ic">v_region_safety</code>)와 연도 증감 쿼리(<code class="ic">LAG()</code>) 검증.</p>
+              </div>
+            </div>
+            <div class="step-row">
+              <div class="step-num"><span>STEP</span><strong>05</strong></div>
+              <div>
+                <h4 style="color:#f8fafc;margin-bottom:4px;">Streamlit 4대 기능 GUI 개발 &amp; 통합 테스트 <span class="pill cyan" style="margin-left:6px;">소요 1.5~2일</span></h4>
+                <p style="font-size:12.2px;color:#cbd5e1;"><strong>① 전국 관제 맵 &amp; 진단(+하단 자동 FAQ) → ④ 통합 FAQ 검색 → ② 1:1 지역 비교 → ③ 연도별 4사분면</strong> 순으로 화면 완성 및 MySQL 연동 점검.</p>
+              </div>
+            </div>
+            <div class="step-row">
+              <div class="step-num"><span>STEP</span><strong>06</strong></div>
+              <div>
+                <h4 style="color:#f8fafc;margin-bottom:4px;">최종 산출물 3종 패키징 &amp; 발표 리허설 <span class="pill green" style="margin-left:6px;">마무리</span></h4>
+                <p style="font-size:12.2px;color:#cbd5e1;">완성된 실제 DB 기준으로 ERD·테이블 명세서·DDL(<code class="ic">schema.sql</code>), 수집·정제 데이터, 실행 가이드(<code class="ic">README.md</code>) 최종 정리.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: VERIFIED REAL DATA SOURCES & STRUCTURES ==================== -->
+      <section class="sec" id="tab-sources">
+        <div class="callout danger">
+          <div class="callout-t">🚨 직접 접속 테스트로 사전 발견한 크롤링 함정 (삽질 방지!)</div>
+          <p>1. <strong>자동차365 FAQ (<code class="ic">/web/contents/faq.do</code>)</strong> → 비로그인 접속 시 로그인 화면(<code class="ic">anyIdView.do</code>)으로 리다이렉트됨 ❌ <strong>(제외 권장)</strong><br>
+          2. <strong>안전운전 통합민원 (<code class="ic">safedriving.or.kr</code>)</strong> → 일반 FAQ 게시판 대신 '홈페이지 도움말' 및 <strong>고령운전자 교통안전교육 정적 안내 페이지</strong>로 구성됨 ⚠️<br>
+          3. <strong>현대자동차·기아 FAQ</strong> → 초기 HTML에는 질문 목록이 비어 있고 클라이언트 JS(Nuxt/XHR)로 로딩됨 → <strong><code class="ic">Selenium</code>(또는 DevTools XHR JSON) 필수!</strong></p>
+        </div>
+
+        <div class="glass">
+          <div class="g-title">
+            <span>📊 A. 공공 통계 3종 + 지도 GeoJSON 실제 구조 (직접 검증)</span>
+            <span class="pill green">전부 무료 · 즉시 확보</span>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>데이터셋</th>
+                  <th>공식 URL &amp; 정확한 통계표 ID / 메뉴</th>
+                  <th>실제 확인된 컬럼 / 프로퍼티 구조</th>
+                  <th>주의해야 할 원본 함정</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>① 시군구별 자동차 등록 현황</strong></td>
+                  <td>
+                    <a class="ext" href="https://kosis.kr" target="_blank" rel="noopener">KOSIS 국가통계포털</a><br>
+                    • <code class="ic">자동차등록현황보고</code> → 시군구별 현황<br>
+                    • 또는 <code class="ic">e-지방지표: 1인당 자동차 등록대수(시/군/구)</code><br>
+                    • 보조: <a class="ext" href="https://stat.molit.go.kr" target="_blank" rel="noopener">국토교통 통계누리</a>
+                  </td>
+                  <td>
+                    • <code class="ic">행정구역별(C1)</code>: 시도 / 시군구<br>
+                    • <code class="ic">시점(t)</code>: YYYY 또는 YYYYMM<br>
+                    • <code class="ic">차종별(C2)</code>: 승용/승합/화물/특수<br>
+                    • <code class="ic">용도별(C3)</code>: 관용/자가용/영업용<br>
+                    • <code class="ic">DT</code>: 등록대수 (단위: 대)
+                  </td>
+                  <td>
+                    • 중간 <code class="ic">계 / 소계 / 합계</code> 행 다수 포함<br>
+                    • 상단 2~3줄 병합 헤더 존재<br>
+                    • 숫자에 쉼표(<code class="ic">,</code>) 문자열 혼입
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>② 시군구별 65세+ 고령인구</strong></td>
+                  <td>
+                    <a class="ext" href="https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1YL20631" target="_blank" rel="noopener">KOSIS 고령인구비율 (DT_1YL20631)</a> ⭐추천<br>
+                    <a class="ext" href="https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1B04005N" target="_blank" rel="noopener">KOSIS 5세별 인구 (DT_1B04005N)</a>
+                  </td>
+                  <td>
+                    • <code class="ic">DT_1YL20631</code>: 시군구별 <strong>총인구, 65세 이상 인구, 고령인구비율(%)</strong> 바로 제공!<br>
+                    • <code class="ic">DT_1B04005N</code>: <code class="ic">행정구역</code>, <code class="ic">65-69세</code> ~ <code class="ic">100세 이상</code>
+                  </td>
+                  <td>
+                    • 2023년 이후 <code class="ic">강원특별자치도</code>, <code class="ic">전북특별자치도</code>, <code class="ic">대구 군위군</code> 변경 반영<br>
+                    • <code class="ic">수원시</code> 행과 <code class="ic">장안구</code> 행이 같이 나올 수 있어 중복 합산 주의!
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>③ 시군구별 고령운전자 사고</strong></td>
+                  <td>
+                    <a class="ext" href="https://taas.koroad.or.kr" target="_blank" rel="noopener">TAAS 도로교통공단</a> → 주제별 통계 → 고령운전자<br>
+                    <a class="ext" href="https://www.data.go.kr" target="_blank" rel="noopener">공공데이터포털</a>: <code class="ic">한국도로교통공단_지자체별 대상 교통사고 통계</code>
+                  </td>
+                  <td>
+                    • <code class="ic">기준년도</code>, <code class="ic">시도시군구명</code>, <code class="ic">사고분류명(고령운전자사고)</code><br>
+                    • <code class="ic">사고건수</code>, <code class="ic">사망자수</code>, <code class="ic">부상자수</code><br>
+                    • <code class="ic">치사율</code>, <code class="ic">인구10만명당/차량1만대당 사고건수</code>
+                  </td>
+                  <td>
+                    • 사고 0건 지역은 <code class="ic">-</code> 또는 공백 → <code class="ic">0</code> 치환 필수<br>
+                    • 확정 통계는 직전 연도 기준이므로 최신 확정 연도에 ①·② 연도를 일치시켜야 함
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>④ 한국 시군구 지도 (GeoJSON)</strong></td>
+                  <td>
+                    <a class="ext" href="https://raw.githubusercontent.com/southkorea/southkorea-maps/master/kostat/2018/json/skorea-municipalities-2018-geo.json" target="_blank" rel="noopener">southkorea-maps (2018-geo.json)</a>
+                  </td>
+                  <td>
+                    • 총 <strong>250개 Feature</strong> (직접 파싱 확인)<br>
+                    • <code class="ic">properties</code>: <code class="ic">{'name': '강남구', 'code': '11230'}</code>, <code class="ic">{'name': '수원시장안구', 'code': '31011'}</code>, <code class="ic">{'name': '의성군', 'code': '37320'}</code>
+                  </td>
+                  <td>
+                    • <strong>동명이인 구 충돌!</strong> (<code class="ic">중구</code> 6곳, <code class="ic">서구</code> 5곳 등 시도명 없음)<br>
+                    • 일반시 하위 구가 띄어쓰기 없이 분리(<code class="ic">수원시장안구</code>)<br>
+                    → <strong><code class="ic">code[:2]</code> 시도코드 매핑 필수!</strong>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="glass">
+          <div class="g-title">
+            <span>🕷️ B. 크롤링 대상 사이트 실제 HTTP·DOM 검증 결과 (BS4 vs Selenium)</span>
+            <span class="pill cyan">실제 태그 확인 완료</span>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>대상 기관 / 기업</th>
+                  <th>직접 확인된 실제 URL</th>
+                  <th>수집 방식</th>
+                  <th>실제 확인된 HTML DOM 구조 &amp; 수집 전략</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>TS 한국교통안전공단</strong><br><span class="pill green" style="margin-top:4px;">BS4 100% 검증</span></td>
+                  <td><a class="ext" href="https://main.kotsa.or.kr/portal/bbs/faq_list.do?menuCode=04010100&cateCode=C05&pageNumb=1" target="_blank" rel="noopener">main.kotsa.or.kr/portal/bbs/faq_list.do</a><br><code class="ic">cateCode</code>: C01(검사), C05(도로안전), C09(안전연구), C10(첨단검사)</td>
+                  <td><strong><code class="ic">requests</code> + <code class="ic">BeautifulSoup</code></strong></td>
+                  <td>
+                    • 완벽한 정적 HTML + GET 페이징 (<code class="ic">pageNumb=1,2,3...</code>)<br>
+                    • 리스트: <code class="ic">div[data-bbsList="faq"] &gt; ul &gt; li</code><br>
+                    • 질문: <code class="ic">li &gt; a</code> (내부 <code class="ic">span.hidden</code> 제거)<br>
+                    • 답변: <code class="ic">div[data-bbsBody="conts"] &gt; pre</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>도로교통공단 안전운전 통합민원</strong><br><span class="pill green" style="margin-top:4px;">BS4 정적 확인</span></td>
+                  <td><a class="ext" href="https://www.safedriving.or.kr/oldTraSafeEdu/selectOldTraSafeEduGuide.do?menuCd=MN-PO-1322" target="_blank" rel="noopener">고령운전자 교통안전교육 안내</a><br>+ 고객센터 <code class="ic">홈페이지 도움말</code></td>
+                  <td><strong><code class="ic">requests</code> + <code class="ic">BeautifulSoup</code></strong></td>
+                  <td>
+                    • 97KB 정적 HTML에 <strong>만 75세 이상 적성검사 · 치매선별검사 · 면허반납</strong> 안내 본문 직접 포함 확인<br>
+                    • 본문 섹션 제목·내용을 Q&amp;A 형식으로 구조화 적재
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>현대자동차 고객지원 FAQ</strong><br><span class="pill warn" style="margin-top:4px;">동적 JS 확인</span></td>
+                  <td><a class="ext" href="https://www.hyundai.com/kr/ko/e/customer/center/faq" target="_blank" rel="noopener">hyundai.com/.../center/faq</a></td>
+                  <td><strong><code class="ic">Selenium</code></strong><br>*(또는 XHR JSON)*</td>
+                  <td>
+                    • Nuxt 기반 동적 렌더링 확인 (초기 HTML에 리스트 미포함)<br>
+                    • <code class="ic">WebDriverWait</code>로 카테고리/검색(키워드: 충돌, 보조, 센서, 안전, 보증) 클릭 후 아코디언 펼쳐 텍스트 추출
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>기아 (Kia) 고객지원 FAQ</strong><br><span class="pill warn" style="margin-top:4px;">동적 JS 확인</span></td>
+                  <td><a class="ext" href="https://www.kia.com/kr/customer-service/center/faq" target="_blank" rel="noopener">kia.com/.../center/faq</a></td>
+                  <td><strong><code class="ic">Selenium</code></strong><br>*(또는 XHR JSON)*</td>
+                  <td>
+                    • 클라이언트 JS 동적 렌더링 확인 (초기 HTML 75KB 껍데기)<br>
+                    • 차량 정비·운전자 보조(ADAS)·정기점검 카테고리 순회 수집
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: PREPROCESSING PLAYBOOK ==================== -->
+      <section class="sec" id="tab-prep">
+        <div class="glass">
+          <div class="g-title">
+            <span>⚙️ 4개 기능이 수월하게 돌아가기 위한 5단계 핵심 전처리 매뉴얼</span>
+            <span class="pill cyan">실제 데이터 구조 기반</span>
+          </div>
+          <p class="g-desc">수집한 원본 데이터를 바로 MySQL에 넣으면 100% 에러가 납니다. 아래 <strong>5가지 전처리 규칙</strong>만 통과시키면 4개 기능(전국 관제 · 1:1 비교 · 4사분면 · 통합 FAQ)이 쿼리 몇 줄로 매끄럽게 동작합니다.</p>
+
+          <div class="grid-2">
+            <!-- Prep 1 -->
+            <div class="sub-card accent-cyan">
+              <h4>1️⃣ 국토부/KOSIS '계' 행 제거 &amp; 합계 Assert</h4>
+              <p>원본 엑셀의 <code class="ic">계</code>, <code class="ic">소계</code>, <code class="ic">합계</code>, <code class="ic">전국</code> 행을 먼저 지우지 않으면 전국 차량 수가 2~3배로 뻥튀기됩니다.</p>
+              <details class="acc">
+                <summary>💻 전처리 핵심 코드 보기</summary>
+                <pre class="code-blk"># 1. '계'/'소계'/'전국' 행 제거 및 숫자 정제
+raw_total = df.loc[df['시도'] == '계', '등록대수'].iloc[0]
+df = df[~df['시군구'].isin(['계', '소계', '합계', '전국'])].copy()
+df['reg_count'] = df['등록대수'].astype(str).str.replace(',', '').replace('-', '0').astype(int)
+
+# 2. 무결성 검증 (오차 0 확인!)
+assert df['reg_count'].sum() == int(str(raw_total).replace(',', ''))</pre>
+              </details>
+            </div>
+
+            <!-- Prep 2 -->
+            <div class="sub-card accent-green">
+              <h4>2️⃣ 회의 기준 적용: 특·광역시 '구' / 도 지역 '시·군' 통합</h4>
+              <p>특·광역시의 구는 유지하고, 도 지역 일반시의 하위 구(<code class="ic">경기도 수원시 장안구</code>)만 <strong>시 단위(<code class="ic">경기도 수원시</code>)로 그룹 합산</strong> + 행정구역 개편 통일!</p>
+              <details class="acc">
+                <summary>💻 시군구 표준화 &amp; 구→시 통합 코드 보기</summary>
+                <pre class="code-blk">SIDO_MAP = {
+    '강원도': '강원특별자치도', '강원': '강원특별자치도',
+    '전라북도': '전북특별자치도', '전북': '전북특별자치도',
+    '서울': '서울특별시', '부산': '부산광역시', '경기': '경기도' # 등 17개 시도
+}
+# 1. 군위군 편입 통일 (2021 경북 군위군 -> 대구광역시 군위군)
+df.loc[df['sigungu'] == '군위군', 'sido'] = '대구광역시'
+
+# 2. 도 지역 일반시 하위 구 통합 (예: '수원시 장안구' / '수원시장안구' -> '수원시')
+is_do = df['sido'].str.endswith(('도', '자치도'))
+df.loc[is_do, 'sigungu'] = df.loc[is_do, 'sigungu'].str.replace(r'(시)\s*.+구$', r'\1', regex=True)
+
+# 3. 시 단위로 통합된 행들 합산 (등록대수/인구/사고건수)
+df_std = df.groupby(['year', 'sido', 'sigungu'], as_index=False).sum(numeric_only=True)</pre>
+              </details>
+            </div>
+
+            <!-- Prep 3 -->
+            <div class="sub-card accent-purple">
+              <h4>3️⃣ GeoJSON 동명이인 구 충돌 방지 (<code class="ic">code[:2]</code> 매핑)</h4>
+              <p>실제 확인된 GeoJSON의 <code class="ic">name</code>에는 시도명이 없어 <code class="ic">중구</code>(6개)·<code class="ic">서구</code>(5개)가 충돌합니다. <strong>5자리 코드 앞 2자리</strong>로 시도명을 복원해 매칭하세요!</p>
+              <details class="acc">
+                <summary>💻 GeoJSON 표준 키 생성 코드 보기</summary>
+                <pre class="code-blk">CODE_TO_SIDO = {
+    '11':'서울특별시','21':'부산광역시','22':'대구광역시','23':'인천광역시',
+    '24':'광주광역시','25':'대전광역시','26':'울산광역시','29':'세종특별자치시',
+    '31':'경기도','32':'강원특별자치도','33':'충청북도','34':'충청남도',
+    '35':'전북특별자치도','36':'전라남도','37':'경상북도','38':'경상남도','39':'제주특별자치도'
+}
+for feat in geojson['features']:
+    p = feat['properties']
+    sido = CODE_TO_SIDO[p['code'][:2]]
+    name = re.sub(r'(시).+구$', r'\1', p['name'])  # 수원시장안구 -> 수원시
+    if name == '군위군': sido = '대구광역시'
+    p['region_key'] = f"{sido} {name}"  # MySQL REGIONS와 100% 일치!</pre>
+              </details>
+            </div>
+
+            <!-- Prep 4 -->
+            <div class="sub-card accent-warn">
+              <h4>4️⃣ 크롤링 FAQ 정제 · 정규식 마스킹 · 3단계 태깅</h4>
+              <p>TS FAQ의 <code class="ic">&amp;nbsp;</code>/<code class="ic">&lt;p&gt;</code> 태그 정제 후, 전화번호·이메일을 자동 마스킹하고 키워드 규칙으로 <strong>안전 대응 3단계</strong>를 자동 부여합니다.</p>
+              <details class="acc">
+                <summary>💻 FAQ 정제·마스킹·자동태깅 코드 보기</summary>
+                <pre class="code-blk">def clean_and_mask(text):
+    text = re.sub(r'\s+', ' ', text.replace('\xa0', ' ')).strip()
+    text, n1 = re.subn(r'(\d{2,3})-\d{3,4}-\d{4}', r'\1-****-****', text)
+    text, n2 = re.subn(r'([\w.-]{1,3})[\w.-]*@([\w.-]+)', r'\1***@***', text)
+    return text, n1 + n2
+
+def tag_stage(q, a):
+    s = q + ' ' + a
+    if any(k in s for k in ['반납', '교통카드', '취소']): return '면허 자진반납'
+    if any(k in s for k in ['충돌', '보조', 'ADAS', '센서', '페달', 'FCA']): return '차량 안전기술(ADAS)'
+    return '적성검사·교육'</pre>
+              </details>
+            </div>
+          </div>
+
+          <!-- Prep 5: MySQL VIEW -> 4 Features Mapping -->
+          <div class="sub-card accent-cyan" style="margin-top:12px;">
+            <h4>5️⃣ 전처리 완료 후 MySQL <code class="ic">VIEW</code> 1개로 4개 기능 바로 구현하기</h4>
+            <p>아래 <code class="ic">v_region_safety</code> 뷰 하나만 만들어 두면, Streamlit 4개 기능이 복잡한 파이썬 연산 없이 SQL 한 줄씩으로 깔끔하게 동작합니다.</p>
+            <div class="tbl-wrap" style="margin-top:8px;">
+              <table>
+                <thead>
+                  <tr><th>기능</th><th>사용 테이블 / VIEW</th><th>핵심 SQL 패턴</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>① 전국 관제 &amp; 진단</strong></td><td><code class="ic">v_region_safety</code> + <code class="ic">faq_items</code></td><td><code class="ic">WHERE year = 2024</code> (전체 지도) / 지역 클릭 시 <code class="ic">WHERE region_key = %s</code> + 위험등급별 FAQ 2건 조회</td></tr>
+                  <tr><td><strong>② 1:1 지역 비교</strong></td><td><code class="ic">v_region_safety</code></td><td><code class="ic">WHERE year = 2024 AND region_key IN (%s, %s)</code> → 2개 행 비교 및 치사율 배수 계산</td></tr>
+                  <tr><td><strong>③ 연도별 4사분면 추이</strong></td><td><code class="ic">v_region_safety</code></td><td><code class="ic">LAG(fatality_rate) OVER (PARTITION BY region_key ORDER BY year)</code> (2021 vs 2024 증감)</td></tr>
+                  <tr><td><strong>④ 통합 FAQ 검색</strong></td><td><code class="ic">faq_items</code></td><td><code class="ic">WHERE safety_stage = %s AND (question LIKE %kw% OR answer_masked LIKE %kw%)</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: TEAM DIVISION & FOLDER STRUCTURE ==================== -->
+      <section class="sec" id="tab-team">
+        <div class="glass">
+          <div class="g-title"><span>👥 3~4인 팀 최적 병렬 분업 가이드</span></div>
+          <p class="g-desc">전처리·크롤링·UI가 서로 기다리지 않고 동시에 개발할 수 있도록 <strong>MySQL 스키마 계약(테이블 컬럼명)</strong>만 먼저 합의하고 3개 트랙으로 나누어 진행하세요.</p>
+          <div class="grid-3">
+            <div class="sub-card accent-cyan">
+              <h4>Track A · 통계 수집 &amp; DB</h4>
+              <ul>
+                <li>KOSIS·국토부·TAAS CSV 확보</li>
+                <li><code class="ic">'계'</code> 제거 &amp; 시군구 표준화</li>
+                <li>GeoJSON <code class="ic">region_key</code> 매핑</li>
+                <li>MySQL 테이블·<code class="ic">VIEW</code> 구축</li>
+              </ul>
+            </div>
+            <div class="sub-card accent-green">
+              <h4>Track B · 크롤링 &amp; 마스킹</h4>
+              <ul>
+                <li>TS·도로교통공단 <code class="ic">BS4</code> 크롤러</li>
+                <li>현대·기아 <code class="ic">Selenium</code> 크롤러</li>
+                <li>정규식 연락처 마스킹 모듈</li>
+                <li>3단계 태깅 &amp; <code class="ic">faq_items</code> 적재</li>
+              </ul>
+            </div>
+            <div class="sub-card accent-purple">
+              <h4>Track C · Streamlit UI &amp; 시각화</h4>
+              <ul>
+                <li>① 전국 관제 맵 &amp; 진단 화면</li>
+                <li>② 1:1 지역 정면 비교 화면</li>
+                <li>③ 2021→2024 4사분면 추이</li>
+                <li>④ 통합 FAQ 검색 &amp; 자동연동</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass">
+          <div class="g-title"><span>📁 권장 프로젝트 폴더 구조 (향후 산출물 3종 자연 포함)</span></div>
+          <pre class="code-blk">SKN-1st-1Team/
+├── data/
+│   ├── raw/                  # KOSIS·국토부·TAAS 원본 파일 + GeoJSON + 크롤링 원본
+│   └── processed/            # '계' 제거·표준화·마스킹 완료 CSV (산출물 ②)
+├── crawlers/
+│   ├── crawl_public_bs4.py   # TS 교통안전공단 · 도로교통공단 (BeautifulSoup)
+│   └── crawl_oem_selenium.py # 현대자동차 · 기아 ADAS FAQ (Selenium)
+├── etl/
+│   ├── preprocess_stats.py   # 시군구 표준화 · 일반시 구→시 통합 · 합계 Assert
+│   ├── mask_and_tag_faq.py   # 연락처·이메일 정규식 마스킹 + 3단계 자동 태깅
+│   └── load_mysql.py         # 정제 데이터 MySQL 일괄 적재
+├── db/
+│   ├── schema.sql            # CREATE TABLE 5종 + v_region_safety VIEW (산출물 ①)
+│   └── queries.py            # 4개 기능용 PyMySQL 조회 함수 모음
+├── docs/
+│   └── DB_설계서.md           # 최종 ERD + 테이블 명세서 (산출물 ①)
+├── app.py                    # Streamlit 4개 탭 메인 실행 앱 (산출물 ③)
+├── requirements.txt          # 공통 패키지 버전 목록
+└── .env.example              # DB 접속정보 템플릿 (.env는 .gitignore 처리)</pre>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="pb-footer">
+      <span>SilverDrive Korea — SKN 1차 프로젝트 착수 실행 매뉴얼 (실데이터·DOM 구조 검증 반영)</span>
+      <span>확정 4대 기능: 전국 관제&amp;진단 · 1:1 비교 · 연도별 4사분면 · 통합 FAQ 검색</span>
+    </footer>
+  </div>
+
+</div>
+<script>
+  // Tab switching
+  const tabBtns = document.querySelectorAll('#pbTabs .tab-btn');
+  const secs = document.querySelectorAll('.sec');
+  function openTab(name) {
+    tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    secs.forEach(s => s.classList.toggle('active', s.id === 'tab-' + name));
+  }
+  tabBtns.forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab)));
+
+  // Show all toggle
+  const toggleBtn = document.getElementById('toggleAllBtn');
+  toggleBtn.addEventListener('click', () => {
+    document.body.classList.toggle('show-all');
+    const isAll = document.body.classList.contains('show-all');
+    toggleBtn.textContent = isAll ? '🗂️ 탭 모드로 보기' : '📄 전체 섹션 한 번에 보기';
+  });
+
+  // Interactive checklist
+  document.querySelectorAll('#prepChecks input[type="checkbox"]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      cb.closest('.chk-item').classList.toggle('done', cb.checked);
+    });
+  });
+
+  // Copy pip command
+  document.getElementById('copyPipBtn').addEventListener('click', () => {
+    const cmd = 'pip install pandas openpyxl requests beautifulsoup4 selenium webdriver-manager pymysql sqlalchemy streamlit plotly';
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(cmd).then(() => {
+        const b = document.getElementById('copyPipBtn');
+        b.textContent = '✅ 복사 완료!';
+        setTimeout(() => b.textContent = '📋 pip 설치 명령어 복사', 1800);
+      });
+    }
+  });
+</script>
+</body>
+</html>

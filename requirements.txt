@@ -1,0 +1,9 @@
+streamlit>=1.68
+pandas>=2.2
+numpy>=1.26
+plotly>=6.0
+# MySQL 모드에서만 필요합니다. 설치돼 있지 않거나 접속에 실패하면 앱이 자동으로 CSV 모드로 동작합니다.
+pymysql>=1.1
+# FAQ 수집기(python -m faq.crawl_kotsa)에서만 필요합니다. 앱 실행에는 필요 없습니다.
+requests>=2.31
+beautifulsoup4>=4.12
