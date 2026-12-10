@@ -1,0 +1,8 @@
+﻿faq_id,company,category_code,category,page_number,question,answer,source_url,collected_at
+SAFEDRIVING-PHOTO-001,도로교통공단,PHOTO,사진규격,1,운전면허증 사진의 표준 규격은 어떻게 되나요?,"표준 사진:3.5cm X 4.5cm 탈모, 상반신, 흰색 배경, 6개월 이내 촬영한 컬러 사진(사진인화용지에 인화된 사진만 허용), 복사 또는 포토샵 등으로 수정하지 않은 사진, 얼굴 방향은 정면을 응시하고 기울어지지 않은 사진, 색안경 착용 등 눈을 가리지 않은 사진.",https://www.safedriving.or.kr/etGuide/selectEtGuide04.do,2026-12-09 19:30:50
+SAFEDRIVING-PHOTO-002,도로교통공단,PHOTO,사진규격,1,운전면허증 사진의 품질 기준은 무엇인가요?,"사진 품질:인화용지에 출력한 컬러사진, 화상자료 입력 용도로 부적합한 사진을 사용하면 안됩니다.",https://www.safedriving.or.kr/etGuide/selectEtGuide04.do,2026-12-09 19:30:50
+SAFEDRIVING-PHOTO-003,도로교통공단,PHOTO,사진규격,1,운전면허증 사진의 배경과 조명 기준은 무엇인가요?,"배경·조명:무배경, 적절한 조명, 부적절한 조명을 사용하여 원래 피부색과 다르면 안됩니다.",https://www.safedriving.or.kr/etGuide/selectEtGuide04.do,2026-12-09 19:30:50
+SAFEDRIVING-PHOTO-004,도로교통공단,PHOTO,사진규격,1,사진 촬영 시 장신구와 얼굴 가림에 관한 기준은 무엇인가요?,"장신구 등:액세서리 착용으로 인한 과도한 얼굴 가림이 없어야 합니다, 인위적으로 합성된 사진 불가.",https://www.safedriving.or.kr/etGuide/selectEtGuide04.do,2026-12-09 19:30:50
+SAFEDRIVING-PHOTO-005,도로교통공단,PHOTO,사진규격,1,사진 촬영 시 얼굴 방향과 표정 기준은 무엇인가요?,"얼굴 방향 등:정면 구도, 정면 응시, 무왜곡, 표정은 무표정을 유지해야 하며 치아가 보이면 안됩니다.",https://www.safedriving.or.kr/etGuide/selectEtGuide04.do,2026-12-09 19:30:50
+SAFEDRIVING-PHOTO-006,도로교통공단,PHOTO,사진규격,1,온라인으로 사진을 제출할 때 파일 규격은 어떻게 되나요?,"홈페이지 이용 시(면허 소지자 홈페이지 접수 시):500킬로바이트(KB) 이하의 JPG 파일, 가로 413 세로 531 픽셀, 표준규격을 준수할 것. *제출사진이 사진규격에 부합하지 않는 경우 면허증 발급이 지연 및 반려될 수 있습니다.",https://www.safedriving.or.kr/etGuide/selectEtGuide04.do,2026-12-09 19:30:50
+SAFEDRIVING-PHOTO-007,도로교통공단,PHOTO,사진규격,1,제출한 사진이 규격에 맞지 않으면 어떻게 되나요?,제출사진이 사진규격에 부합하지 않는 경우 면허증 발급이 지연 및 반려될 수 있습니다.,https://www.safedriving.or.kr/etGuide/selectEtGuide04.do,2026-12-09 19:30:50
