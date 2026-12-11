@@ -1,4 +1,4 @@
-"""Phase 1 전처리 → MySQL 9개 테이블과 1:1로 같은 DataFrame을 만든다.
+"""Phase 1 전처리 → MySQL 10개 테이블과 1:1로 같은 DataFrame을 만든다.
 
 CSV 폴백 모드와 MySQL 적재 스크립트(common/load_mysql.py)가 이 모듈을 공유하므로
 두 모드의 숫자가 항상 같습니다.
@@ -19,15 +19,19 @@ from dataclasses import dataclass, field
 import pandas as pd
 
 from common import paths
-from common.constants import RISK_STAGE_MAP, SIDO_ROWS, STAGES, STAGE_ORDER
+from common.constants import RISK_ORDER, RISK_STAGE_MAP, RISK_TYPES, SIDO_ROWS, STAGES, STAGE_ORDER
 from faq.preprocess import build_faq_items
 from common.geo import normalize_feature_name
 
 GUNWI_OLD, GUNWI_NEW = 1912, 2235
 TABLE_ORDER = [  # FK 의존성 적재 순서 (Phase 2 → Phase 3)
-    "sido_master", "sigungu_master", "faq_stages", "risk_stage_map",
+    "sido_master", "sigungu_master", "risk_types", "faq_stages", "risk_stage_map",
     "district_pop_vehicle", "district_accidents", "sido_elderly_license", "sido_owner_age_reg", "faq_items",
 ]
+# 기준(시드) 테이블 — 값은 common/constants.py 한 곳에서 정하고, sql/01_schema.sql 의 SEED 블록은
+# python -m common.seed_sql --write 로 여기서 생성한다. MySQL에는 SQL 시드로 들어가고 적재기는 값이 같은지만 검증.
+SEED_TABLES = ["sido_master", "risk_types", "faq_stages", "risk_stage_map"]
+DATA_TABLES = [t for t in TABLE_ORDER if t not in SEED_TABLES]
 
 
 @dataclass
@@ -45,6 +49,30 @@ def build_sido_master() -> pd.DataFrame:
     rows = [{"sido_code": c, "sido_name": n, "sido_short": s, "sido_type": t, "geo_prefix": g, "sort_order": i + 1}
             for i, (c, g, n, s, t) in enumerate(SIDO_ROWS)]
     return pd.DataFrame(rows)
+
+
+def build_risk_types() -> pd.DataFrame:
+    rows = [{"risk_type_code": c, "risk_label": RISK_TYPES[c]["label"], "risk_axis": RISK_TYPES[c]["axis"],
+             "risk_icon": RISK_TYPES[c]["icon"], "color_hex": RISK_TYPES[c]["color"],
+             "risk_summary": RISK_TYPES[c]["summary"], "sort_order": i + 1}
+            for i, c in enumerate(RISK_ORDER)]
+    return pd.DataFrame(rows)
+
+
+def build_faq_stages() -> pd.DataFrame:
+    return pd.DataFrame([{"stage_code": s, "stage_name": STAGES[s]["name"], "stage_short": STAGES[s]["short"],
+                          "stage_icon": STAGES[s]["icon"], "stage_desc": STAGES[s]["desc"], "sort_order": i + 1}
+                         for i, s in enumerate(STAGE_ORDER)])
+
+
+def build_risk_stage_map() -> pd.DataFrame:
+    return pd.DataFrame(RISK_STAGE_MAP, columns=["risk_type_code", "stage_code", "recommend_priority"])
+
+
+def build_seed_tables() -> dict[str, pd.DataFrame]:
+    """SQL 시드와 CSV 모드가 함께 쓰는 기준 테이블 4개 (constants.py → DataFrame)."""
+    return {"sido_master": build_sido_master(), "risk_types": build_risk_types(),
+            "faq_stages": build_faq_stages(), "risk_stage_map": build_risk_stage_map()}
 
 
 def _load_sigungu_base() -> pd.DataFrame:
@@ -146,18 +174,16 @@ def build_bundle() -> Bundle:
     sido_owner = own[["sido_code", "year", "reg_60s", "reg_70s", "reg_80s", "reg_90plus"]].reset_index(drop=True)
 
     # ── FAQ 단계 · 브릿지 · 항목 ────────────────────────────────────────────
-    faq_stages = pd.DataFrame([{"stage_code": s, "stage_name": STAGES[s]["name"], "stage_short": STAGES[s]["short"],
-                                "stage_icon": STAGES[s]["icon"], "stage_desc": STAGES[s]["desc"], "sort_order": i + 1}
-                               for i, s in enumerate(STAGE_ORDER)])
-    risk_stage_map = pd.DataFrame(RISK_STAGE_MAP, columns=["risk_type_code", "stage_code", "recommend_priority"])
+    seeds = build_seed_tables()
     faq_items, faq_audit = build_faq_items()
     audit["faq"] = faq_audit
 
     tables = {
         "sido_master": sido,
         "sigungu_master": sigungu_master,
-        "faq_stages": faq_stages,
-        "risk_stage_map": risk_stage_map,
+        "risk_types": seeds["risk_types"],
+        "faq_stages": seeds["faq_stages"],
+        "risk_stage_map": seeds["risk_stage_map"],
         "district_pop_vehicle": pop_vehicle,
         "district_accidents": accidents[["region_code", "year", "all_accidents", "elderly_accidents", "elderly_deaths", "elderly_injuries"]],
         "sido_elderly_license": sido_license,
