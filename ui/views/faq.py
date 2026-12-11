@@ -147,6 +147,5 @@ def render() -> None:
                     f'{ui.esc(s["name"])} <span class="sd-smallnote" style="font-weight:500">— {ui.esc(s["desc"])}</span></div>')
         ui.faq_card(row, terms=terms, key=f"faq_{row['faq_id']}")
     st.space("small")
-    _pager(page, pages, "bottom")
     ui.source_note(f"{(page - 1) * PAGE_SIZE + 1}–{min(page * PAGE_SIZE, len(d))}번째 / {len(d)}건 · "
                    "답변 원문은 각 기관 FAQ에서 수집 · 전화번호·이메일은 [연락처 마스킹]/[이메일 마스킹] 처리")

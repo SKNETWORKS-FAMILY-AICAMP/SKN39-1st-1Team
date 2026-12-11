@@ -26,14 +26,16 @@ def _ratio_phrase(v: float, nat: float, unit: str, dec: int) -> tuple[int, str]:
 
 def diagnosis_comment(row: pd.Series, prev_row: pd.Series | None = None) -> str:
     name = esc(row["sigungu_name"])
-    f_dir, f_txt = _ratio_phrase(row["acc_per_1k_pop65"], row["nat_acc_per_1k_pop65"], "건", 2)
-    d_dir, d_txt = _ratio_phrase(row["fatality_rate"], row["nat_fatality_rate"], "%", 2)
-    risk = RISK_TYPES[row["risk_type_code"]]
-    join = "이지만" if f_dir * d_dir < 0 or (f_dir == 0) != (d_dir == 0) else "이고"
-    s = (f"<b>{josa(name, '은/는')}</b> 65세 이상 1,000명당 사고가 <b>{row['acc_per_1k_pop65']:.2f}건</b>으로 {f_txt}{join}, "
-         f"치사율은 <b>{row['fatality_rate']:.2f}%</b>로 {d_txt}입니다. "
-         f"→ <b style='color:{risk['ink']}'>{risk['icon']} {risk['label']}</b>: {esc(risk['summary'])}")
+    _, f_txt = _ratio_phrase(row["acc_per_1k_pop65"], row["nat_acc_per_1k_pop65"], "건", 2)
+    rate = row["fatality_rate"]
+    nat_rate = row["nat_fatality_rate"]
+    gap = rate - nat_rate
+    gap_text = f"{gap:+.2f}%p" if abs(gap) >= 0.005 else "0.00%p"
+    s = (f"<b>{josa(name, '은/는')}</b> 65세 이상 주민 1,000명당 사고가 "
+         f"<b>{row['acc_per_1k_pop65']:.2f}건</b>으로 {f_txt}입니다. "
+         f"치사율은 <b>{rate:.2f}%</b>(전국 {nat_rate:.2f}%, {gap_text})입니다.")
     if prev_row is not None and prev_row["risk_type_code"] != row["risk_type_code"]:
+        risk = RISK_TYPES[row["risk_type_code"]]
         p = RISK_TYPES[prev_row["risk_type_code"]]
         s += (f"<br><span style='font-size:0.9em;color:#5B6B7F'>📌 {int(prev_row['year'])}년 "
               f"{p['icon']} {p['label']} → {int(row['year'])}년 {risk['icon']} {josa(risk['label'], '으로/로')} 바뀌었습니다.</span>")

@@ -7,7 +7,7 @@ from ui import charts
 from ui import insights
 from ui import store
 from ui import components as ui
-from common.constants import COMPARE_PRESETS, GUARDIAN_REGION, LATEST_YEAR
+from common.constants import COMPARE_PRESETS, GUARDIAN_REGION, LATEST_YEAR, RISK_TYPES
 
 
 def _go_guardian() -> None:
@@ -62,27 +62,33 @@ def render() -> None:
     # ── 전국 현황 KPI ────────────────────────────────────────────────────────
     ui.section(f"{LATEST_YEAR}년 전국 고령운전 현황", "카드 속 작은 선은 2020–2025년 흐름, 증감은 전년 대비입니다.")
     k = st.columns(4)
-    with k[0]:
+    with k[0], st.container(border=True, gap="small"):
         st.metric("고령운전 사고", f"{int(last['elderly_accidents']):,}건",
                   ui.fmt_signed(last["elderly_accidents"] - prev["elderly_accidents"], 0, "건"), delta_color="inverse",
-                  chart_data=nat["elderly_accidents"].tolist(), chart_type="area", border=True,
                   delta_description="전년 대비", help="65세 이상 운전자가 가해자(1당사자)인 교통사고")
-    with k[1]:
+        charts.kpi_sparkline(nat["year"], nat["elderly_accidents"], "elderly_accidents",
+                             "고령운전 사고", key="home_kpi_elderly_accidents")
+    with k[1], st.container(border=True, gap="small"):
         st.metric("65세 이상 1,000명당 사고", f"{last['acc_per_1k_pop65']:.2f}건",
                   ui.fmt_signed(last["acc_per_1k_pop65"] - prev["acc_per_1k_pop65"], 2, "건"), delta_color="inverse",
-                  chart_data=nat["acc_per_1k_pop65"].tolist(), border=True, delta_description="전년 대비",
+                  delta_description="전년 대비",
                   help="고령운전 사고 ÷ 65세 이상 인구 × 1,000 — 인구 규모가 다른 지역을 공정하게 비교하는 기준")
-    with k[2]:
+        charts.kpi_sparkline(nat["year"], nat["acc_per_1k_pop65"], "acc_per_1k_pop65",
+                             "65세 이상 1,000명당 사고", key="home_kpi_acc_per_1k_pop65")
+    with k[2], st.container(border=True, gap="small"):
         st.metric("고령운전 사고 치사율", f"{last['fatality_rate']:.2f}%",
                   ui.fmt_signed(last["fatality_rate"] - prev["fatality_rate"], 2, "%p"), delta_color="inverse",
-                  chart_data=nat["fatality_rate"].tolist(), border=True, delta_description="전년 대비",
+                  delta_description="전년 대비",
                   help="사망자 ÷ 사고 건수 × 100 (사고 100건당 사망자 수)")
-    with k[3]:
+        charts.kpi_sparkline(nat["year"], nat["fatality_rate"], "fatality_rate",
+                             "고령운전 사고 치사율", key="home_kpi_fatality_rate")
+    with k[3], st.container(border=True, gap="small"):
         st.metric("65세 이상 면허 소지자", f"{int(last['license65']) / 10000:,.1f}만 명",
                   ui.fmt_signed((last["license65"] - prev["license65"]) / 10000, 1, "만"), delta_color="off",
-                  chart_data=nat["license65"].tolist(), border=True,
                   delta_description=f"전체 면허의 {last['license65_ratio']:.1f}%",
                   help="경찰청 운전면허 통계 — 17개 시도 합계 ('전국' 행과 일치 검증)")
+        charts.kpi_sparkline(nat["year"], nat["license65"], "license65",
+                             "65세 이상 면허 소지자", key="home_kpi_license65")
 
     st.space("small")
     left, right = st.columns([1.35, 1], gap="large")
@@ -98,6 +104,13 @@ def render() -> None:
         counts = store.risk_counts(LATEST_YEAR)
         ui.section(f"{LATEST_YEAR}년 위험유형 분포", "전국 평균(1,000명당 사고 · 치사율)을 기준으로 229곳을 4가지로 나눴습니다.")
         st.html(ui.risk_legend(counts))
+        definitions = "".join(
+            f'<div style="border-left:3px solid {risk["color"]};padding:6px 10px;margin:6px 0;line-height:1.5">'
+            f'<div style="font-weight:700;color:{risk["ink"]}">{risk["icon"]} {ui.esc(risk["label"])}</div>'
+            f'<div style="font-size:0.85rem;color:var(--sd-ink)">{ui.esc(risk["summary"])}</div></div>'
+            for risk in RISK_TYPES.values()
+        )
+        st.html('<div style="margin:8px 0 10px">' + definitions + '</div>')
         st.button("전국 위험지도 보기", on_click=_go_map, icon=":material/map:", width="stretch", key="home_map")
 
     st.space("medium")

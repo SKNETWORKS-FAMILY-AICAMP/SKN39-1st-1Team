@@ -149,23 +149,21 @@ def render() -> None:
             total = own_y[["reg_60s", "reg_70s", "reg_80s", "reg_90plus"]].sum()
             rows.append(("전국", total))
             st.html('<div class="sd-smallnote" style="font-weight:700;color:#1B2430;margin-bottom:-6px">'
-                    '60세 이상 차량 소유자의 연령 구성</div>')
+                    '소유자 연령대별 차량 등록 비중 (60세 이상)</div>')
             st.plotly_chart(charts.owner_age_stack(rows, height=110 + 52 * len(rows)), width="stretch", theme=None,
                             config=ui.plotly_config("owner_age"), key="cmp_owner")
             share80 = []
             for label, r_ in rows:
                 tot = float(r_[["reg_60s", "reg_70s", "reg_80s", "reg_90plus"]].sum())
                 share80.append(f"{label} {float(r_['reg_80s'] + r_['reg_90plus']) / tot * 100:.1f}%")
-            st.caption("80세 이상 비중 — " + " · ".join(share80) + ". 이 비중이 클수록 ‘운전 정리(반납·폐차·이전)’ 안내 수요가 큽니다.")
+            st.caption("80세 이상 합계 (80대 + 90세 이상) — " + " · ".join(share80) + "")
 
     with st.expander("📋 비교표로 보기"):
-        rows = []
-        for m in COMPARE_METRICS + ["elderly_deaths", "acc_per_10k_cars"]:
-            meta = METRICS[m]
-            rows.append({"지표": meta["label"], "단위": meta["unit"], f"A · {na}": a[m], f"B · {nb}": b[m],
-                         "B ÷ A": (b[m] / a[m]) if a[m] else None})
-        df = pd.DataFrame(rows)
-        st.dataframe(df, hide_index=True, width="stretch",
-                     column_config={f"A · {na}": st.column_config.NumberColumn(format="localized"),
-                                    f"B · {nb}": st.column_config.NumberColumn(format="localized"),
-                                    "B ÷ A": st.column_config.NumberColumn(format="%.2f배")})
+        metrics = COMPARE_METRICS + ["elderly_deaths", "acc_per_10k_cars"]
+        data = {"지역": [f"A · {na}", f"B · {nb}"]}
+        for metric in metrics:
+            meta = METRICS[metric]
+            label = f"{meta['label']} ({meta['unit']})"
+            av, bv = a[metric], b[metric]
+            data[label] = [ui.fmt_metric(metric, av, unit=False), ui.fmt_metric(metric, bv, unit=False)]
+        st.dataframe(pd.DataFrame(data), hide_index=True, width="stretch")

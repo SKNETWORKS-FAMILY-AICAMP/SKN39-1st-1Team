@@ -65,14 +65,14 @@ def _researcher() -> None:
 
 with st.sidebar:
     st.html('<div class="sd-side-title">빠른 시작 · 어떤 분이세요?</div>')
-    st.button("👨‍👩‍👧 보호자 빠른 진단", on_click=_guardian, width="stretch", type="primary",
+    st.button("👨‍👩‍👧 보호자 빠른 진단", on_click=_guardian, width="stretch", type="primary" if current.url_path == PAGES["diagnose"].url_path else "secondary",
               help="부모님이 사시는 지역(예시: 경북 의성군)의 위험유형과 맞춤 안내를 바로 봅니다.")
-    st.button("🏛️ 지자체 벤치마크", on_click=_government, width="stretch",
+    st.button("🏛️ 지자체 벤치마크", on_click=_government, width="stretch", type="primary" if current.url_path == PAGES["compare"].url_path else "secondary",
               help="서울 강남구 vs 전남 나주시 — 6대 지표와 6개년 추이를 나란히 비교합니다.")
-    st.button("🚗 고령 운전자 Q&A", on_click=_driver, width="stretch",
-              help="75세 적성검사·치매진단서·면허 자진반납 등 공공·제조사 Q&A를 모아 봅니다.")
-    st.button("📈 연구·정책 분석", on_click=_researcher, width="stretch",
+    st.button("📈 연구·정책 분석", on_click=_researcher, width="stretch", type="primary" if current.url_path == PAGES["trend"].url_path else "secondary",
               help="4사분면 위험지도와 6개년 급상승 지역을 봅니다.")
+    st.button("🚗 고령 운전자 Q&A", on_click=_driver, width="stretch", type="primary" if current.url_path == PAGES["qna"].url_path else "secondary",
+              help="75세 적성검사·치매진단서·면허 자진반납 등 공공·제조사 Q&A를 모아 봅니다.")
     st.divider()
     st.toggle("🔎 큰 글씨 모드", key=big_key, on_change=big_sync, help="글자와 차트 글씨를 크게 키웁니다.")
     st.divider()

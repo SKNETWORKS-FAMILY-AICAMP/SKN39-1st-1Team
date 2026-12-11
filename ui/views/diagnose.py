@@ -83,10 +83,9 @@ def _kpis(year: int) -> None:
          "elderly_deaths", METRICS["elderly_deaths"]["help"]),
     ]
     for col, (label, value, dv, color, key, help_) in zip(cols, specs):
-        with col:
-            st.metric(label, value, dv, delta_color=color, border=True, help=help_,
-                      chart_data=hist[key].tolist() if len(hist) > 1 else None,
-                      delta_description=desc)
+        with col, st.container(border=True, gap="small"):
+            st.metric(label, value, dv, delta_color=color, help=help_, delta_description=desc)
+            charts.kpi_sparkline(hist.index, hist[key], key, label, key=f"diag_kpi_{key}")
 
 
 def _report(row: pd.Series, prev_row: pd.Series | None, snap: pd.DataFrame, year: int) -> None:

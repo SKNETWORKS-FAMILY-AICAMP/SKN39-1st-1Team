@@ -144,94 +144,51 @@ def choropleth(snap: pd.DataFrame, geojson: dict, mode: str, metric: str, select
 # ─────────────────────────────────────────────────────────────────────────────
 # 2. 4사분면 산점도 (+ 6개년 궤적)
 # ─────────────────────────────────────────────────────────────────────────────
-def quadrant(snap: pd.DataFrame, nat_x: float, nat_y: float, highlights: list[str], traj: pd.DataFrame | None,
-             y_cap: float | None = None, height: int = 640) -> go.Figure:
-    fs = _fs()
+REGION_COLORS = ("#155DA3", "#AC420B", "#007562", "#873CA0", "#995000", "#9F325B")
+
+
+def quadrant(snap: pd.DataFrame, nat_x: float, nat_y: float, highlights: list[str],
+             traj: pd.DataFrame | None, height: int = 550) -> go.Figure:
     fig = go.Figure()
-    xs = snap["acc_per_1k_pop65"]
-    ys = snap["fatality_rate"]
-    pool_x = [xs.max()] + ([traj["acc_per_1k_pop65"].max()] if traj is not None and len(traj) else [])
-    pool_y = [ys.max()] + ([traj["fatality_rate"].max()] if traj is not None and len(traj) else [])
-    x_max = max(pool_x) * 1.06
-    y_max = max(pool_y) * 1.08
-    if y_cap is not None:
-        y_max = min(y_max, y_cap)
-    x_max, y_max = max(x_max, nat_x * 1.6), max(y_max, nat_y * 1.8)
-
-    # 사분면 배경
-    quads = {"R1_COMPLEX": (nat_x, x_max, nat_y, y_max), "R2_FATAL": (0, nat_x, nat_y, y_max),
-             "R3_FREQ": (nat_x, x_max, 0, nat_y), "R4_STABLE": (0, nat_x, 0, nat_y)}
-    for code, (x0, x1, y0, y1) in quads.items():
-        fig.add_shape(type="rect", x0=x0, x1=x1, y0=y0, y1=y1, fillcolor=RISK_TYPES[code]["tint"], opacity=0.55,
-                      line_width=0, layer="below")
-    corner = {"R1_COMPLEX": (x_max, y_max, "right", "top"), "R2_FATAL": (0, y_max, "left", "top"),
-              "R3_FREQ": (x_max, 0, "right", "bottom"), "R4_STABLE": (0, 0, "left", "bottom")}
-    for code, (x, y, xa, ya) in corner.items():
-        r = RISK_TYPES[code]
-        sep = "<br>" if ya == "top" else " · "  # 아래쪽 사분면은 높이가 낮아 한 줄로
-        fig.add_annotation(x=x, y=y, xanchor=xa, yanchor=ya, showarrow=False, align=xa,
-                           text=f"<b>{r['icon']} {r['label']}</b>{sep}<span style='font-size:{fs - 2}px'>{r['axis']}</span>",
-                           font=dict(size=fs - (0 if ya == "top" else 1), color=r["ink"]),
-                           bgcolor="rgba(255,255,255,0.7)", borderpad=2,
-                           xshift=-6 if xa == "right" else 6, yshift=-6 if ya == "top" else 4)
-
-    # 전국 평균 십자선
-    fig.add_shape(type="line", x0=nat_x, x1=nat_x, y0=0, y1=y_max, line=dict(color=REFERENCE, width=1.5, dash="dash"))
-    fig.add_shape(type="line", x0=0, x1=x_max, y0=nat_y, y1=nat_y, line=dict(color=REFERENCE, width=1.5, dash="dash"))
-    fig.add_annotation(x=nat_x, y=y_max * 0.86, xanchor="left", yanchor="middle", showarrow=False,
-                       text=f"전국 평균<br>{nat_x:.2f}건", align="left", font=dict(size=fs - 2, color=INK_2), xshift=5)
-    fig.add_annotation(x=x_max, y=nat_y, xanchor="right", yanchor="bottom", showarrow=False,
-                       text=f"전국 평균 치사율 {nat_y:.2f}%", font=dict(size=fs - 2, color=INK_2), yshift=1)
-
-    # 점: 위험유형별 트레이스 (범례 = 아이콘 + 라벨 + 곳 수)
-    for code in RISK_ORDER:
-        s = snap[snap["risk_type_code"] == code]
-        r = RISK_TYPES[code]
-        fig.add_trace(go.Scatter(
-            x=s["acc_per_1k_pop65"], y=s["fatality_rate"], mode="markers",
-            name=f"{r['icon']} {r['label']} {len(s)}곳",
-            marker=dict(size=9, color=r["color"], opacity=0.9, line=dict(color="#FFFFFF", width=1.5)),
-            customdata=np.column_stack([s["display_name"], s["elderly_accidents"], s["elderly_deaths"]]),
-            hovertemplate=("<b>%{customdata[0]}</b><br>1,000명당 사고 %{x:.2f}건<br>치사율 %{y:.2f}%"
-                           "<br>고령운전 사고 %{customdata[1]:,}건 · 사망 %{customdata[2]:,}명<extra>" + r["label"] + "</extra>")))
-
-    # 궤적 (2020 → 2025)
-    if traj is not None and len(traj):
-        for code, g in traj.groupby("region_code", sort=False):
-            g = g.sort_values("year")
-            name = g["display_name"].iloc[0]
+    xcol, ycol = "acc_per_1k_pop65", "fatality_rate"
+    x_span = y_span = 0.5
+    for index, code in enumerate(highlights):
+        color = REGION_COLORS[index]
+        current = snap[snap["region_code"] == code]
+        history = traj[traj["region_code"] == code].sort_values("year") if traj is not None else None
+        for data, is_history in ((history, True), (current, False)):
+            if data is None or data[[xcol, ycol]].dropna().empty:
+                continue
+            name = data["display_name"].iloc[0]
+            x, y = data[xcol] - nat_x, data[ycol] - nat_y
+            x_span = max(x_span, x.abs().max() * 1.18)
+            y_span = max(y_span, y.abs().max() * 1.18)
             fig.add_trace(go.Scatter(
-                x=g["acc_per_1k_pop65"], y=g["fatality_rate"], mode="lines+markers", showlegend=False,
-                line=dict(color=NAVY, width=2), marker=dict(size=7, color="#FFFFFF", line=dict(color=NAVY, width=2)),
-                customdata=np.column_stack([g["year"], g["risk_type_code"].map(lambda c: RISK_TYPES[c]["label"])]),
-                hovertemplate=f"<b>{name}</b> %{{customdata[0]}}년<br>1,000명당 %{{x:.2f}}건 · 치사율 %{{y:.2f}}%"
-                              "<br>%{customdata[1]}<extra></extra>"))
-            if len(g) >= 2:
-                a, b = g.iloc[-2], g.iloc[-1]
-                fig.add_annotation(x=b["acc_per_1k_pop65"], y=b["fatality_rate"], ax=a["acc_per_1k_pop65"],
-                                   ay=a["fatality_rate"], xref="x", yref="y", axref="x", ayref="y", showarrow=True,
-                                   arrowhead=3, arrowsize=1.2, arrowwidth=2, arrowcolor=NAVY, text="", standoff=5)
-            first, last = g.iloc[0], g.iloc[-1]
-            fig.add_annotation(x=first["acc_per_1k_pop65"], y=first["fatality_rate"], text=f"{int(first['year'])}",
-                               showarrow=False, font=dict(size=fs - 3, color=INK_2), yshift=-12)
-            low = last["fatality_rate"] < y_max * 0.14  # 아래쪽 사분면 라벨과 겹치지 않게 더 위로
-            fig.add_annotation(x=last["acc_per_1k_pop65"], y=last["fatality_rate"],
-                               text=f"<b>{name}</b> {int(last['year'])}", showarrow=False,
-                               font=dict(size=fs - 1, color=INK), bgcolor="rgba(255,255,255,0.88)",
-                               borderpad=2, yshift=34 if low else 15)
-    # 강조 지역 (궤적 없이 현재 위치만)
-    hl = snap[snap["region_code"].isin(highlights)]
-    if traj is None and len(hl):
-        fig.add_trace(go.Scatter(
-            x=hl["acc_per_1k_pop65"], y=hl["fatality_rate"], mode="markers+text", text=hl["display_name"],
-            textposition="top center", textfont=dict(size=fs - 1, color=INK), showlegend=False, hoverinfo="skip",
-            marker=dict(size=13, color="rgba(0,0,0,0)", line=dict(color=INK, width=2.2))))
-
-    base_layout(fig, height, margin=dict(l=8, r=12, t=36, b=8))
-    fig.update_xaxes(title_text="65세 이상 1,000명당 고령운전 사고 (건) →  사고 빈도", range=[0, x_max],
-                     showgrid=True, gridcolor=GRID)
-    fig.update_yaxes(title_text="치사율 (%) →  사고 심각도", range=[0, y_max])
-    fig.update_layout(legend=dict(y=1.01, x=0, yanchor="bottom"), hovermode="closest")
+                x=x, y=y, name=name, legendgroup=code,
+                showlegend=is_history or history is None or history[[xcol, ycol]].dropna().empty,
+                mode="lines+markers" if is_history else "markers",
+                line=dict(color=color, width=2.5, shape="spline", smoothing=0.65),
+                marker=dict(color=color, size=7 if is_history else 13, line=dict(color="white", width=1)),
+                customdata=data[["year", xcol, ycol, "elderly_accidents", "elderly_deaths"]].values,
+                hovertemplate=f"<b>{name}</b> · %{{customdata[0]:.0f}}년<br>"
+                              "1,000명당 사고 %{customdata[1]:.2f}건 · 치사율 %{customdata[2]:.2f}%"
+                              "<br>사고 %{customdata[3]:,.0f}건 · 사망 %{customdata[4]:,.0f}명<extra></extra>"))
+    for code, right, top in (("R1_COMPLEX", True, True), ("R2_FATAL", False, True),
+                             ("R3_FREQ", True, False), ("R4_STABLE", False, False)):
+        risk = RISK_TYPES[code]
+        fig.add_shape(type="rect", xref="paper", yref="paper", x0=.5 if right else 0, x1=1 if right else .5,
+                      y0=.5 if top else 0, y1=1 if top else .5, layer="below", line_width=0,
+                      fillcolor=risk["tint"], opacity=.45)
+        fig.add_annotation(xref="paper", yref="paper", x=1 if right else 0, y=1 if top else 0,
+                           xanchor="right" if right else "left", yanchor="top" if top else "bottom",
+                           text=risk["label"], showarrow=False, font=dict(color=risk["ink"], size=_fs()),
+                           bgcolor="rgba(255,255,255,.82)", borderpad=3)
+    base_layout(fig, height, margin=dict(l=12, r=12, t=50, b=12))
+    for update, span, title in ((fig.update_xaxes, x_span, "전국 평균 대비 1,000명당 사고 차이 (건)"),
+                                (fig.update_yaxes, y_span, "전국 평균 대비 치사율 차이 (%p)")):
+        update(range=[-span, span], title_text=title, showgrid=True, gridcolor=GRID,
+               zeroline=True, zerolinewidth=2, zerolinecolor=REFERENCE)
+    fig.update_layout(legend=dict(orientation="h", y=1.01, x=0, yanchor="bottom"), hovermode="closest")
     return fig
 
 
@@ -501,3 +458,47 @@ def simple_hbars(labels: list[str], values: list[float], height: int = 240, colo
 def region_trend(df: pd.DataFrame, national: pd.DataFrame, metric: str, name: str, height: int = 240) -> go.Figure:
     """진단 리포트의 6개년 미니 추이 (지역 vs 전국 평균)."""
     return line_compare([(name, df, NAVY)], metric, national, height=height)
+
+
+_KPI_HOVER = {
+    "pop65": "%{y:,.0f}명",
+    "elderly_accidents": "%{y:,.0f}건",
+    "acc_per_1k_pop65": "%{y:.2f}건",
+    "fatality_rate": "%{y:.2f}%",
+    "license65": "%{y:,.0f}명",
+    "elderly_deaths": "%{y:,.0f}명",
+}
+
+
+def kpi_sparkline(years, values, metric: str, label: str, *, key: str) -> None:
+    """연도별 관측점, 양 끝 눈금, 그리고 연도·값 툴팁."""
+    xs = [int(year) for year in years]
+    ys = [float(v) for v in values]
+    if not xs:
+        return
+    first, last = xs[0], xs[-1]
+    ends = [first] if first == last else [first, last]
+    color = "#5B6B7F" if metric in {"pop65", "license65"} else "#B42841"
+    fig = go.Figure(go.Scatter(
+        x=xs, y=ys, mode="lines+markers" if len(xs) > 1 else "markers",
+        line=dict(color=color, width=2),
+        marker=dict(color=color, size=6, line=dict(color="white", width=1)),
+        hovertemplate="%{x:.0f}년 · " + _KPI_HOVER[metric] + "<extra></extra>",
+        connectgaps=False,
+    ))
+    pad = max(0.20, (last - first) * 0.07)
+    fig.update_layout(
+        height=95, margin=dict(l=4, r=4, t=8, b=26),
+        font=dict(family=FONT_STACK, color=INK, size=_fs()),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        showlegend=False, hovermode="closest", hoverdistance=32,
+    )
+    fig.update_xaxes(
+        tickmode="array", tickvals=ends, ticktext=[str(y) for y in ends],
+        range=[first - pad, last + pad], fixedrange=True,
+        showgrid=False, zeroline=False, showline=False, tickfont=dict(color=INK_2),
+    )
+    fig.update_yaxes(visible=False, fixedrange=True)
+    st.plotly_chart(fig, width="stretch", theme=None, key=key,
+                    config={"displayModeBar": False, "scrollZoom": False},
+                    alt=f"{label} 연도별 추이, {first}년" + (f"부터 {last}년까지" if last != first else " 관측값"))
