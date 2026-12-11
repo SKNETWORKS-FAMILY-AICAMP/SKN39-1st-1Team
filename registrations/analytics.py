@@ -15,7 +15,7 @@ VIEW_COLUMNS = [
     "region_code", "sido_code", "sido_name", "sido_short", "sido_type", "sigungu_name", "admin_unit", "display_name",
     "year", "pop65", "total_vehicles", "all_accidents", "elderly_accidents", "elderly_deaths", "elderly_injuries",
     "acc_per_1k_pop65", "acc_per_10k_cars", "fatality_rate", "elderly_acc_share",
-    "nat_acc_per_1k_pop65", "nat_fatality_rate", "risk_type_code",
+    "nat_acc_per_1k_pop65", "nat_fatality_rate", "risk_type_code", "risk_label", "risk_icon",
 ]
 RISK_SEVERITY = {"R4_STABLE": 0, "R3_FREQ": 1, "R2_FATAL": 2, "R1_COMPLEX": 3}
 
@@ -52,6 +52,8 @@ def build_district_safety(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
     v["elderly_acc_share"] = _round_half_up(r_share, 2)
     v["nat_acc_per_1k_pop65"] = _round_half_up(n1k, 3)
     v["nat_fatality_rate"] = _round_half_up(nfat, 2)
+    # 뷰의 LEFT JOIN risk_types 와 같다 (이름·아이콘은 테이블에서)
+    v = v.merge(tables["risk_types"][["risk_type_code", "risk_label", "risk_icon"]], on="risk_type_code", how="left")
     return v[VIEW_COLUMNS].sort_values(["year", "region_code"]).reset_index(drop=True)
 
 
@@ -59,7 +61,7 @@ def normalize_view(df: pd.DataFrame) -> pd.DataFrame:
     """MySQL/CSV 어느 쪽에서 왔든 dtype을 맞춘다 (Decimal → float, 코드 → str)."""
     df = df.copy()
     for c in ["region_code", "sido_code", "sido_name", "sido_short", "sido_type", "sigungu_name", "admin_unit",
-              "display_name", "risk_type_code"]:
+              "display_name", "risk_type_code", "risk_label", "risk_icon"]:
         if c in df:
             df[c] = df[c].astype(str)
     for c in ["year", "pop65", "total_vehicles", "all_accidents", "elderly_accidents", "elderly_deaths", "elderly_injuries"]:
