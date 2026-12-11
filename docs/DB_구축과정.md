@@ -159,6 +159,22 @@
 - 다시 띄운 앱은 `.env`를 읽어 **MySQL 모드**로 동작 (사이드바 '데이터 소스: MySQL 연결됨', 방법론 화면 정합성 42/42)
 - `.env`를 지우거나 `SILVERDRIVE_FORCE_CSV=1`로 두면 예전처럼 CSV 모드로 돌아간다
 
+### 3-13. 최종 산출물 정리 (브랜치 `feat/final-deliverables`, 2026-12-11)
+
+| 순서 | 한 일 | 검증 |
+|---|---|---|
+| 1 | UI_v4 화면(`app.py`, `ui/`)을 최종 Streamlit으로 통합. `common/`·`registrations/`·`sql/`·`method.py`는 v4보다 새로운 현재 버전(10개 테이블) 유지 | verify_data 38/38, CSV·MySQL 모드 6개 화면 AppTest 예외 0 |
+| 2 | 다른 Streamlit 사본 정리: Gemini 보관 worktree 제거 (브랜치 `archive/gemini-streamlit-app`은 로컬에 남김) | `git worktree list` 1개 |
+| 3 | 제조사 FAQ Selenium 수집기 `faq/crawl_makers.py` (팀 브랜치에는 BS4 코드만 있었음) | 실행 결과 80건, 빈 답변 0 |
+| 4 | `common/export_db.py`로 DB → CSV (`data/DB_내보내기/`, 11개 파일) | 모든 파일 행 수 = `COUNT(*)` |
+| 5 | 논리 / 물리 ERD 분리, 물리 ERD는 `information_schema`에서 자료형을 그대로 옮김, `docs/DB_설계서.pdf` 생성 | PDF 8쪽, ERD 글자 잘림 없음 |
+| 6 | 앱 수행 화면 6장 캡처 (DB 계정명은 가림), README를 제출 양식으로 재작성 | README 상대 링크 전부 존재 |
+
+판단 메모
+- 기아 FAQ의 하위 탭이 개편돼 원래 데이터의 '차량 정비 - 안전' 탭이 없어졌다. 수집기 기본값을 '차량 정비'·'TOP 10'으로 바꾸고, 하위 탭은 옵션으로 남겼다.
+- Mermaid 렌더링 전에 웹 글꼴이 다 내려오지 않으면 칸 너비가 좁게 계산돼 글자 끝이 잘린다 → `document.fonts.load` 뒤에 그린다.
+- Markdown에서 `R1~R4 … S1~S5`처럼 물결표가 두 번 나오면 취소선이 된다 → 설계서는 `–`로 바꿨다.
+
 ---
 
 ## 4. 다시 만들 때 순서 (요약)
@@ -169,6 +185,8 @@ python -m common.verify_data               # CSV 기준 정합성 (38개 항목,
 python -m common.load_mysql --dry-run      # DB 접속 없이 행 수·길이·시드 점검
 python -m common.load_mysql                # 스키마·시드 → 데이터 → 뷰 → MySQL↔CSV 대조
 python -m common.load_mysql --reset        # 구조를 바꿨을 때만 (10개 테이블을 지우고 새로 만듦)
+python -m common.export_db                 # DB → CSV (data/DB_내보내기/)
+python docs/build_docs.py                  # ERD PNG · 설계서 PDF
 ```
 
 위험유형·단계 이름이나 색을 바꿀 때는 `common/constants.py`를 고친 뒤 `python -m common.seed_sql --write`를 실행한다.
