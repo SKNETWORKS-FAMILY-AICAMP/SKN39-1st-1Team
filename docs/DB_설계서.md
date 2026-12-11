@@ -8,7 +8,7 @@ MySQL 8.0 이상 (로컬 검증 8.4) / InnoDB / `utf8mb4_0900_ai_ci`. DDL은 `sq
 
 1. **공간 단위 2단계** — `sido_master`(17개 시도) ← `sigungu_master`(229개 표준 시군구).
    특별·광역시는 구·군 단위, 도 지역은 시·군 단위(일반시 하위 구는 시로 통합)로 회의에서 확정한 기준을 따릅니다.
-2. **통계 ↔ FAQ 연결** — 위험유형 `risk_types`(R1~R4)와 안전 대응 단계 `faq_stages`(S1~S5)를 잇는 브릿지 테이블 `risk_stage_map`.
+2. **통계 ↔ FAQ 연결** — 위험유형 `risk_types`(R1–R4)와 안전 대응 단계 `faq_stages`(S1–S5)를 잇는 브릿지 테이블 `risk_stage_map`.
    양쪽 모두 FK로 묶여 있어 없는 코드가 들어갈 수 없습니다.
 3. **허브 뷰** — 4대 지표와 위험유형 판정을 `v_district_safety` 하나에 모아 화면은 이 뷰만 조회합니다.
 4. **'전국' 행 제외** — 시도 테이블에는 17개 시도만 넣고, 전국 값은 합계로 계산해 중복 집계를 막습니다.
@@ -18,108 +18,31 @@ MySQL 8.0 이상 (로컬 검증 8.4) / InnoDB / `utf8mb4_0900_ai_ci`. DDL은 `sq
 
 ## 2. ERD
 
-ERDCloud로 그린 발표용 ERD입니다 ([ERDCloud에서 보기](https://www.erdcloud.com/d/gqaojegqfftbze4HQ)).
+ERD는 두 단계로 나눠 그렸습니다.
+
+- **논리 ERD** — DBMS와 상관없이 *어떤 개체가 있고 서로 어떻게 연결되는지*만 표현합니다. 개체·속성은 한글 업무 용어, 자료형은 쓰지 않습니다.
+- **물리 ERD** — MySQL에 실제로 만든 테이블입니다. 영문 테이블·컬럼명, 자료형, PK·FK·UK를 그대로 옮겼습니다(`sql/01_schema.sql`과 1:1).
+
+### 2-1. 논리 ERD
+
+![논리 ERD](images/ERD_논리.png)
+
+원본: [`erd/ERD_논리.mmd`](erd/ERD_논리.mmd) (Mermaid)
+
+읽는 법: 시도 1곳은 시군구를 1개 이상 포함하고(`||--|{`), 시군구 1곳은 연도마다 인구·차량과 사고 기록을 가집니다(`||--o{`).
+'위험유형'과 '안전 대응 단계'는 다대다 관계라서, 그 사이를 **위험유형-추천단계** 개체로 풀었습니다.
+위험유형 판정(시군구·연도 → 위험유형)은 저장하지 않고 뷰에서 계산하므로 논리 모델에는 관계선이 없습니다(4절).
+
+### 2-2. 물리 ERD
+
+ERDCloud로 그린 발표용 물리 ERD입니다 ([ERDCloud에서 보기](https://www.erdcloud.com/d/gqaojegqfftbze4HQ)).
 색상: 파랑 = 기준 테이블 · 초록 = 연도별 통계 · 주황 = 연결 테이블 · 노랑 = FAQ · 보라 = 위험유형 기준표(`risk_types`).
 
-![SilverDrive Korea ERD (ERDCloud)](images/ERD_ERDCloud.png)
+![SilverDrive Korea 물리 ERD (ERDCloud)](images/ERD_ERDCloud.png)
 
-아래는 같은 구조를 텍스트로 옮긴 Mermaid ERD로, `sql/01_schema.sql`의 10개 테이블을 담고 있습니다.
+![물리 ERD (Mermaid) — MySQL information_schema 의 실제 자료형·길이·NOT NULL, sql/01_schema.sql 10개 테이블과 1:1](images/ERD_물리.png)
 
-```mermaid
-erDiagram
-    sido_master ||--o{ sigungu_master : "sido_code"
-    sido_master ||--o{ sido_elderly_license : "sido_code"
-    sido_master ||--o{ sido_owner_age_reg : "sido_code"
-    sigungu_master ||--o{ district_pop_vehicle : "region_code"
-    sigungu_master ||--o{ district_accidents : "region_code"
-    risk_types ||--o{ risk_stage_map : "risk_type_code"
-    faq_stages ||--o{ risk_stage_map : "stage_code"
-    faq_stages ||--o{ faq_items : "stage_code"
-
-    sido_master {
-        CHAR2 sido_code PK
-        VARCHAR sido_name UK
-        VARCHAR sido_short
-        VARCHAR sido_type
-        CHAR2 geo_prefix
-        TINYINT sort_order
-    }
-    sigungu_master {
-        CHAR4 region_code PK
-        CHAR2 sido_code FK
-        VARCHAR sigungu_name
-        CHAR1 admin_unit
-        VARCHAR display_name
-        VARCHAR geojson_key
-    }
-    district_pop_vehicle {
-        CHAR4 region_code PK,FK
-        SMALLINT year PK
-        INT pop65
-        INT total_vehicles
-    }
-    district_accidents {
-        CHAR4 region_code PK,FK
-        SMALLINT year PK
-        INT all_accidents
-        INT elderly_accidents
-        INT elderly_deaths
-        INT elderly_injuries
-    }
-    sido_elderly_license {
-        CHAR2 sido_code PK,FK
-        SMALLINT year PK
-        INT total_license
-        INT license65
-        INT license75
-        DECIMAL license65_ratio
-    }
-    sido_owner_age_reg {
-        CHAR2 sido_code PK,FK
-        SMALLINT year PK
-        INT reg_60s
-        INT reg_70s
-        INT reg_80s
-        INT reg_90plus
-    }
-    risk_types {
-        VARCHAR risk_type_code PK
-        VARCHAR risk_label
-        VARCHAR risk_axis
-        VARCHAR risk_icon
-        CHAR7 color_hex
-        VARCHAR risk_summary
-        TINYINT sort_order
-    }
-    faq_stages {
-        CHAR2 stage_code PK
-        VARCHAR stage_name
-        VARCHAR stage_short
-        VARCHAR stage_icon
-        VARCHAR stage_desc
-        TINYINT sort_order
-    }
-    risk_stage_map {
-        VARCHAR risk_type_code PK,FK
-        CHAR2 stage_code PK,FK
-        TINYINT recommend_priority
-    }
-    faq_items {
-        VARCHAR faq_id PK
-        VARCHAR orig_faq_id
-        VARCHAR company
-        VARCHAR crawl_type
-        CHAR2 stage_code FK
-        VARCHAR category
-        VARCHAR tags
-        VARCHAR question
-        TEXT answer_masked
-        VARCHAR source_url
-        DATETIME collected_at
-        TINYINT is_core
-        SMALLINT priority_score
-    }
-```
+원본: [`erd/ERD_물리.mmd`](erd/ERD_물리.mmd) (Mermaid, MySQL `information_schema`에서 자료형·길이·NOT NULL을 그대로 옮김)
 
 위험유형 **판정**은 뷰(`v_district_safety`)가 하고, 이름·아이콘은 뷰가 `risk_types`에서 `LEFT JOIN`으로 가져옵니다.
 
@@ -133,8 +56,8 @@ erDiagram
 | `district_accidents` | 사실 | 1,374 | (region_code, year) | 전체 사고 · 고령운전사고 건수/사망/부상(도로교통공단) |
 | `sido_elderly_license` | 사실 | 102 | (sido_code, year) | 시도별 전체·65세+·75세+ 운전면허 소지자(경찰청) |
 | `sido_owner_age_reg` | 사실 | 102 | (sido_code, year) | 시도별 60·70·80·90세+ 차주 자동차 등록대수(국토부) |
-| `risk_types` | 차원 (시드) | 4 | risk_type_code | 위험유형 R1~R4의 이름·판정 축·아이콘·색·설명 |
-| `faq_stages` | 차원 (시드) | 5 | stage_code | 안전 대응 5단계 S1~S5 |
+| `risk_types` | 차원 (시드) | 4 | risk_type_code | 위험유형 R1–R4의 이름·판정 축·아이콘·색·설명 |
+| `faq_stages` | 차원 (시드) | 5 | stage_code | 안전 대응 5단계 S1–S5 |
 | `risk_stage_map` | 브릿지 (시드) | 8 | (risk_type_code, stage_code) | 위험유형별 1·2순위 추천 단계 |
 | `faq_items` | 사실 | 245 | faq_id | 공공(BS4)·제조사(Selenium) FAQ 10개 파일 통합 · 중복 7건 제거 · 연락처 마스킹 |
 
@@ -173,7 +96,7 @@ erDiagram
 |---|---|---|
 | `district_safety` | 전 화면 | 뷰 전체 조회 |
 | `recommend_faq` | ① 안전진단 | `ROW_NUMBER() OVER (PARTITION BY 단계 ORDER BY 중요도)`로 1순위 3건 + 2순위 2건 |
-| `lagged_change` | ③ 변화·경보 | `LAG() OVER (PARTITION BY region_code ORDER BY year)`로 시작~종료 연도 변화량 |
+| `lagged_change` | ③ 변화·경보 | `LAG() OVER (PARTITION BY region_code ORDER BY year)`로 시작→종료 연도 변화량 |
 | `national_by_year` | 홈 · KPI | 연도별 전국 합계 |
 
 ## 6. 데이터 보정 내역
@@ -182,4 +105,16 @@ erDiagram
 - **GeoJSON 250 → 229**: 일반구 11개 시의 경계 병합, `세종시`·`인천 남구(→미추홀구)`·`군위군` 보정.
 - **FAQ**: 10개 원본 252건 → 중복 7건 제거 → 245건, 전화번호·이메일 `[연락처 마스킹]`, 남은 패턴 0건.
 
-모든 보정은 `python -m common.verify_data`(32개 항목)와 앱의 '데이터·방법론' 화면에서 자동으로 검증됩니다.
+모든 보정은 `python -m common.verify_data`(CSV 모드 38개 항목, MySQL 모드 42개 항목)와 앱의 '데이터·방법론' 화면에서 자동으로 검증됩니다.
+
+## 7. 데이터 흐름 (수집 → 저장 → 조회)
+
+| 단계 | 코드 | 하는 일 |
+|---|---|---|
+| 수집 (정적 페이지) | `faq/crawl_kotsa.py` | requests + **BeautifulSoup** — TS 한국교통안전공단 FAQ |
+| 수집 (동적 페이지) | `faq/crawl_makers.py` | **Selenium** (headless Chrome) — 현대자동차·기아 고객센터 FAQ |
+| 수집 (공공 통계) | `data/원본/` | KOSIS 인구, 국토교통부 자동차 등록, 도로교통공단 사고, 경찰청 면허 (파일 내려받기) |
+| 정제 | `registrations/etl.py`, `faq/preprocess.py` | 시군구 코드 통일 · 연락처 마스킹 · 10개 테이블 형태로 변환 |
+| 저장 | `common/load_mysql.py` | 스키마·시드 → 구조·시드 검사 → 한 트랜잭션으로 적재 → 뷰 → MySQL↔CSV 비교 |
+| 조회 | `common/repository.py`, `sql/03_app_queries.sql` | 앱이 PyMySQL로 뷰·이름 붙은 쿼리 실행 (DB가 없으면 같은 로직의 CSV 모드) |
+| 내보내기 | `common/export_db.py` | 10개 테이블 + 뷰를 CSV로 저장 (`data/DB_내보내기/`), 행 수 = `COUNT(*)` 검사 |
