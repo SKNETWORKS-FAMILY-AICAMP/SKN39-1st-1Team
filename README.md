@@ -1,25 +1,22 @@
-# 🛡️ SilverDrive Korea (실버드라이브 코리아)
+# SilverDrive Korea (실버드라이브 코리아)
 
 **전국 고령운전 안전진단 & 면허·차량 통합 가이드** — SKN39 1차 프로젝트 1팀
 
-```
-데이터(지도·지표)  →  진단(위험유형 R1–R4 · 6년 변화)  →  행동(맞춤 Q&A S1–S5)
-```
 
 ---
 
-## 1. 팀 소개
+## 1. 팀 소개 : 
 
-### 팀명: `1팀 (팀명 입력)`
+### 팀명: `ONE 팀`
 
 | 이름 | 역할 | GitHub |
 |---|---|---|
-| (이름) | (예: PM · DB 설계) | [@github-id](https://github.com/github-id) |
-| (이름) | (예: 데이터 수집 · 크롤링) | [@github-id](https://github.com/github-id) |
-| (이름) | (예: 전처리 · 분석) | [@github-id](https://github.com/github-id) |
-| (이름) | (예: Streamlit 화면) | [@github-id](https://github.com/github-id) |
+| 손민우 | (예: PM · DB 설계) | [@pokemm33](https://github.com/pokemm33) |
+| 윤지수 | (예: 데이터 수집 · 크롤링) | [@0ir4mr3pu5](https://github.com/0ir4mr3pu5) |
+| 정환진 | (예: 전처리 · 분석) | [@zeronine714](https://github.com/zeronine714) |
+| 조현진 | (예: Streamlit 화면) | [@elviscabar](https://github.com/elviscabar) |
+| 조휘지 | (예: Streamlit 화면) | [@glanceme89-collab](https://github.com/glanceme89-collab) |
 
-> 이름 · 역할 · GitHub 아이디를 채워 주세요. 링크 형식은 `https://github.com/<아이디>` 입니다.
 
 ---
 
@@ -128,7 +125,7 @@ MySQL에 실제로 만든 테이블입니다 (자료형 · 길이 · PK/FK/UK ·
 
 ## 5. 주요 기능
 
-### 고령운전 안전 대시보드 (🏠 홈 · ① 우리 지역 안전진단)
+### 고령운전 안전 대시보드 (홈 · ① 우리 지역 안전진단)
 
 - **전국 현황 조회** — 선택 연도의 65세 이상 인구, 고령운전 사고, 1,000명당 사고, 치사율, 사망자, 65세 이상 면허 소지자 KPI
 - **연도별 추이 확인** — KPI마다 2020–2025 스파크라인과 전년 대비 증감, "사고는 고령 인구보다 빠르게 늘었습니다" 지수 차트
@@ -149,7 +146,7 @@ MySQL에 실제로 만든 테이블입니다 (자료형 · 길이 · PK/FK/UK ·
 - 상황 태그(#75세 적성검사, #치매진단서, #면허 자진반납 …), 5단계 · 기관 · 수집 방식(BS4 / Selenium) · 키워드 필터
 - MySQL `FULLTEXT ... WITH PARSER ngram`으로 한국어 부분 검색, 연락처 마스킹 표시, 출처 링크
 
-### 데이터 · 방법론 (🔍)
+### 데이터 · 방법론
 
 - 정합성 검사 결과(CSV 모드 38개 · MySQL 모드 42개 항목), 지표 · 위험유형 규칙, 데이터 보정 내역, DB 구조
 
@@ -203,12 +200,12 @@ python docs/build_docs.py         # ERD 이미지 · DB 설계서 PDF 다시 만
 
 ## 7. 수행 화면 캡처
 
-| 🏠 홈 | ① 우리 지역 안전진단 |
+| 홈 | ① 우리 지역 안전진단 |
 |---|---|
 | ![홈](docs/images/screens/01_홈.png) | ![우리 지역 안전진단](docs/images/screens/02_우리지역_안전진단.png) |
 | **② 두 지역 안전 비교** | **③ 6개년 위험 변화·경보** |
 | ![두 지역 비교](docs/images/screens/03_두지역_비교.png) | ![6개년 변화·경보](docs/images/screens/04_6개년_변화_경보.png) |
-| **④ 면허·차량·반납 Q&A** | **🔍 데이터·방법론** |
+| **④ 면허·차량·반납 Q&A** | **데이터·방법론** |
 | ![Q&A](docs/images/screens/05_QnA.png) | ![데이터·방법론](docs/images/screens/06_데이터_방법론.png) |
 
 ---
@@ -295,10 +292,11 @@ SKN-1st-1Team/
 
 | 이름 | 잘한 점 (Keep) | 아쉬운 점 (Problem) | 다음에 시도할 것 (Try) |
 |---|---|---|---|
-| (이름) | | | |
-| (이름) | | | |
-| (이름) | | | |
-| (이름) | | | |
+| 손민우 | | | |
+| 윤지수 | | | |
+| 정환진 | | | |
+| 조현진 | | | |
+| 조휘지 | | | |
 
 <details>
 <summary>프로젝트 진행 기록에서 정리한 기술 회고 (초안 — 팀 논의 후 수정)</summary>
