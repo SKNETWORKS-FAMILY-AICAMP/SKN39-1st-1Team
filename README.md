@@ -27,7 +27,8 @@ streamlit run app.py
 ```bash
 cp .env.example .env               # MYSQL_HOST / PORT / USER / PASSWORD / DATABASE 입력 (.env 는 커밋되지 않음)
 python -m common.load_mysql --dry-run   # DB 접속 없이 적재할 행 수·컬럼 길이만 점검
-python -m common.load_mysql             # 스키마 → 9개 테이블 → 뷰 → MySQL↔CSV 검증
+python -m common.load_mysql             # 스키마·시드 → 10개 테이블 → 뷰 → MySQL↔CSV 검증
+python -m common.load_mysql --reset     # 구조를 바꿨을 때만: 10개 테이블·뷰를 지우고 새로 만든 뒤 적재
 streamlit run app.py                    # 사이드바에 'MySQL 연결됨' 표시
 ```
 
@@ -36,7 +37,7 @@ streamlit run app.py                    # 사이드바에 'MySQL 연결됨' 표�
 ### 데이터 검증 · FAQ 수집
 
 ```bash
-python -m common.verify_data      # 정합성 32개 항목 검사 (하나라도 실패하면 종료 코드 1)
+python -m common.verify_data      # 정합성 38개 항목 검사 (하나라도 실패하면 종료 코드 1)
 python -m faq.crawl_kotsa         # TS 한국교통안전공단 FAQ 수집 → data/raw/faq/kotsa_faq.csv
 ```
 
@@ -50,13 +51,16 @@ SKN-1st-1Team/
 │
 ├── docs/                  # 설계 문서
 │   ├── DB_설계서.md        #   ERD · 테이블 명세 · 뷰 · 쿼리 · 데이터 보정 내역
+│   ├── DB_구축과정.md      #   DB를 만든 순서 · 판단 근거 · 단계별 검증 기록
+│   ├── images/            #   ERD 이미지 (ERD_ERDCloud.png)
 │   └── 기획/               #   주제 비교 · 첫 회의 · B안 중간/최종 계획 · 통합 명세서 · 크롤링 체크리스트
 ├── data/                  # 수집 데이터 (원본/ · 정제완료/ 는 읽기 전용, 설명은 data/데이터_설명서.md)
 │   └── raw/faq/           #   크롤러 실행 결과
 ├── notebooks/             # 수집과 전처리 실험 (TS 교통안전공단 FAQ 크롤링 테스트)
 │
 ├── sql/                   # DB 테이블과 제약조건
-│   ├── 01_schema.sql      #   9개 테이블 (InnoDB · utf8mb4 · FK · FULLTEXT ngram)
+│   ├── 00_reset.sql       #   --reset 일 때만 실행 (10개 테이블·뷰 DROP)
+│   ├── 01_schema.sql      #   10개 테이블 (InnoDB · utf8mb4 · FK · FULLTEXT ngram) + 기준 데이터 시드
 │   ├── 02_view.sql        #   VIEW v_district_safety (4대 지표 + 위험유형 판정)
 │   └── 03_app_queries.sql #   앱이 실행하는 쿼리 (ROW_NUMBER 추천 · LAG 급상승)
 ├── common/                # 공통 설정
@@ -65,10 +69,11 @@ SKN-1st-1Team/
 │   ├── geo.py             #   GeoJSON 250 → 229 (일반구 경계 병합 + 단순화, 디스크 캐시)
 │   ├── integrity.py       #   정합성 검사 + SQL↔pandas 1:1 대조
 │   ├── load_mysql.py      #   MySQL 적재 (python -m common.load_mysql)
+│   ├── seed_sql.py        #   constants.py → 01_schema.sql 기준 데이터 시드 생성·확인
 │   └── verify_data.py     #   정합성 검사 실행 (python -m common.verify_data)
 │
 ├── registrations/         # 자동차 등록 통계 수집, 저장, 조회
-│   ├── etl.py             #   원본·정제 CSV → MySQL 9개 테이블과 같은 표 (군위군 보정 등)
+│   ├── etl.py             #   원본·정제 CSV → MySQL 10개 테이블과 같은 표 (군위군 보정 등)
 │   └── analytics.py       #   v_district_safety 계산 · 위험유형 · LAG 변화량 · 급상승 · 맞춤 추천
 ├── faq/                   # 기업 FAQ 수집, 저장, 검색
 │   ├── crawl_kotsa.py     #   TS 교통안전공단 FAQ 수집기 (BS4 · robots.txt 확인 · 실패 기록)
@@ -96,7 +101,7 @@ SKN-1st-1Team/
 
 사이드바: 빠른 시작 버튼, **큰 글씨 모드**(어르신용 글자·차트 확대), 데이터 소스 상태(MySQL/CSV · 폴백 사유).
 
-## 데이터 정합성 (앱 실행 시 자동 검사 — CSV 32/32, MySQL 35/35 통과)
+## 데이터 정합성 (앱 실행 시 자동 검사 — CSV 38/38, MySQL 42/42 통과)
 
 - **군위군**: 사고 원본 1912 → 2235 통일. 2023년은 편입 전후 두 행(17건 + 28건)으로 나뉘어 있어 합산(정제본 45건과 일치)
 - 229개 시군구 합계 = 전국합계 CSV (6개년 차이 0), 17개 시도 합 = '전국' 행 (테이블에는 '전국' 제외)

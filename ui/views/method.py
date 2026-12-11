@@ -33,7 +33,10 @@ digraph G {
     <tr><td align="left">🔑 sido_code + year · 60대~90세+ 등록대수</td></tr></table>>];
   view [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#FDF3E1" color="#E8A030">
     <tr><td bgcolor="#E8A030"><b>VIEW v_district_safety</b> (1,374)</td></tr>
-    <tr><td align="left">4대 지표 · 전국 평균 · risk_type_code (R1~R4)</td></tr></table>>];
+    <tr><td align="left">4대 지표 · 전국 평균 · risk_type_code (R1~R4) · risk_label</td></tr></table>>];
+  rt [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white" color="#C5CCD5">
+    <tr><td bgcolor="#12715F"><font color="white"><b>risk_types</b> (4)</font></td></tr>
+    <tr><td align="left">🔑 risk_type_code (R1~R4) · 이름 · 아이콘 · 색</td></tr></table>>];
   rsm [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white" color="#C5CCD5">
     <tr><td bgcolor="#12715F"><font color="white"><b>risk_stage_map</b> (8)</font></td></tr>
     <tr><td align="left">🔑 risk_type_code + stage_code · priority</td></tr></table>>];
@@ -47,7 +50,8 @@ digraph G {
   pop -> view [style=dashed, label=" JOIN", fontsize=9, fontcolor="#5B6B7F"];
   acc -> view [style=dashed]; sgg -> view [style=dashed];
   view -> rsm [style=dashed, label=" risk_type_code", fontsize=9, fontcolor="#5B6B7F"];
-  stg -> rsm; stg -> faq;
+  rt -> rsm; stg -> rsm; stg -> faq;
+  rt -> view [style=dashed, label=" LEFT JOIN 이름", fontsize=9, fontcolor="#5B6B7F"];
 }
 """
 
@@ -141,7 +145,8 @@ def render() -> None:
     with tabs[3]:
         st.graphviz_chart(ER_DOT, width="stretch")
         st.markdown("""
-- 9개 테이블 + 1개 뷰: `sql/01_schema.sql` (InnoDB · utf8mb4 · FK · FULLTEXT ngram) / `sql/02_view.sql`
+- 10개 테이블 + 1개 뷰: `sql/01_schema.sql` (InnoDB · utf8mb4 · FK · FULLTEXT ngram · 기준 데이터 시드) / `sql/02_view.sql`
+- 기준 데이터(시도·위험유형·단계·연결표)는 `common/constants.py`가 원본이고, SQL 시드는 `python -m common.seed_sql --write`로 생성합니다.
 - 앱이 실행하는 쿼리: `sql/03_app_queries.sql` — 맞춤 FAQ(`ROW_NUMBER() OVER`), 급상승(`LAG() OVER`)
 - **MySQL 우선 · CSV 자동 폴백**: 연결 정보가 없거나 실패하면 같은 조인 로직을 pandas로 계산합니다. 두 경로의 결과는 ‘정합성 검사’ 탭에서 1:1로 대조됩니다.
 """)
@@ -152,7 +157,7 @@ MYSQL_USER=root
 MYSQL_PASSWORD=********
 MYSQL_DATABASE=silverdrive
 
-# 2) 적재 (스키마 생성 → 9개 테이블 → 뷰 → 검증)
+# 2) 적재 (스키마·시드 → 10개 테이블 → 뷰 → 검증), 구조를 바꿨을 때는 --reset
 python -m common.load_mysql
 
 # 3) 실행 — 사이드바에 'MySQL 연결됨'이 표시됩니다
