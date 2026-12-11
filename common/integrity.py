@@ -54,6 +54,33 @@ def run_checks(bundle: Bundle, view: pd.DataFrame, geo_meta: dict | None = None)
     n_nan = int(view[metrics].isna().sum().sum())
     out.append(_c("시군구 통계", "4대 지표 결측·0나누기", 0, n_nan, n_nan == 0, "NULLIF로 분모 0 방지"))
 
+    # 1-b) 사고 결합값이 실제로 채워졌는지 (0으로 채우면 치사율 0 → 전 지역 R1/R2 로 쏠린다)
+    yr = view.groupby("year")[["all_accidents", "elderly_deaths", "elderly_injuries"]].sum()
+    zero_years = [int(y) for y, r in yr.iterrows() if (r == 0).any()]
+    out.append(_c("시군구 통계", "전체사고·사망·부상 연도별 합계 > 0", "0인 연도 없음",
+                  "없음" if not zero_years else f"{zero_years}", not zero_years, "사고 원본에서 결합"))
+    per_year = view.groupby("year")["risk_type_code"].nunique()
+    dist25 = view[view["year"] == view["year"].max()]["risk_type_code"].value_counts().reindex(
+        ["R1_COMPLEX", "R2_FATAL", "R3_FREQ", "R4_STABLE"]).fillna(0).astype(int)
+    out.append(_c("시군구 통계", "연도마다 위험유형 4종 모두 등장", "6개년 × 4종",
+                  f"최소 {int(per_year.min())}종", int(per_year.min()) == 4,
+                  f"{int(view['year'].max())}년 R1 {dist25.iloc[0]} · R2 {dist25.iloc[1]} · R3 {dist25.iloc[2]} · R4 {dist25.iloc[3]}"))
+
+    # 1-c) 위험유형 기준 테이블 (risk_types)
+    rt = t["risk_types"]
+    rsm_codes = set(t["risk_stage_map"]["risk_type_code"])
+    ok_fk = rsm_codes <= set(rt["risk_type_code"]) and set(view["risk_type_code"]) <= set(rt["risk_type_code"])
+    out.append(_c("위험유형 기준표", "risk_types 4행 · 판정 코드·연결표 코드 모두 포함", "4행 · 누락 0",
+                  f"{len(rt)}행 · 누락 {len((rsm_codes | set(view['risk_type_code'])) - set(rt['risk_type_code']))}",
+                  len(rt) == 4 and ok_fk, "risk_stage_map → risk_types FK"))
+    n_label = int(view["risk_label"].notna().sum())
+    out.append(_c("위험유형 기준표", "뷰의 유형 이름(risk_label) 채움", f"{len(view):,}/{len(view):,}",
+                  f"{n_label:,}/{len(view):,}", n_label == len(view)))
+    from common.seed_sql import seed_in_sync  # 순환 import 방지
+    ok_seed, msg_seed = seed_in_sync()
+    out.append(_c("위험유형 기준표", "01_schema.sql SEED = constants.py", "일치", msg_seed, ok_seed,
+                  "시도·위험유형·단계·연결 4개 기준표"))
+
     # 2) 전국 합계 검산
     nat = bundle.national_rows["trend"].set_index("year")
     s = view.groupby("year")[["pop65", "elderly_accidents", "total_vehicles"]].sum()
@@ -126,6 +153,9 @@ def sql_parity(tables: dict[str, pd.DataFrame], view: pd.DataFrame, queries: dic
         out.append(_c("SQL ↔ CSV", "4대 지표 최대 오차", "≤ 0.001", f"{max_diff:.6f}", max_diff <= 0.0010001))
         same_risk = int((sv["risk_type_code"] == pv["risk_type_code"]).sum())
         out.append(_c("SQL ↔ CSV", "위험유형 판정 일치", f"{len(pv):,}/{len(pv):,}", f"{same_risk:,}/{len(pv):,}", same_risk == len(pv)))
+        same_label = int((sv["risk_label"] == pv["risk_label"]).sum())
+        out.append(_c("SQL ↔ CSV", "유형 이름 (LEFT JOIN risk_types) 일치", f"{len(pv):,}/{len(pv):,}",
+                      f"{same_label:,}/{len(pv):,}", same_label == len(pv)))
 
         sample = pv[pv["year"] == 2025].iloc[::23]
         rec_ok = True
@@ -159,4 +189,6 @@ def mysql_vs_csv(mysql_view: pd.DataFrame, csv_view: pd.DataFrame) -> list[dict]
         out.append(_c("MySQL ↔ CSV", "4대 지표 최대 오차", "≤ 0.001", f"{d:.6f}", d <= 0.0010001))
         same = int((a["risk_type_code"] == b["risk_type_code"]).sum())
         out.append(_c("MySQL ↔ CSV", "위험유형 판정 일치", f"{len(b):,}", f"{same:,}", same == len(b)))
+        same_label = int((a["risk_label"] == b["risk_label"]).sum())
+        out.append(_c("MySQL ↔ CSV", "유형 이름 (risk_types) 일치", f"{len(b):,}", f"{same_label:,}", same_label == len(b)))
     return out

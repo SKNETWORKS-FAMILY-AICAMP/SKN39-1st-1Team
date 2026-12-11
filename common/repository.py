@@ -2,7 +2,7 @@
 
 두 구현은 메서드와 반환 컬럼이 같아서 화면 코드는 어느 쪽인지 몰라도 된다.
   view()                       → v_district_safety (1,374행)
-  table(name)                  → 9개 테이블 중 하나
+  table(name)                  → 10개 테이블 중 하나
   recommend_faq(code, year)    → 위험유형 맞춤 FAQ (ROW_NUMBER)
   lagged_change(start, end)    → 시작~종료 연도 변화량 (LAG)
 
