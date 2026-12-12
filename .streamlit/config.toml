@@ -1,0 +1,36 @@
+# SilverDrive Korea 테마·서버 설정 — 프로젝트 루트에서 `streamlit run app.py` 로 실행할 때 적용됩니다.
+[theme]
+base = "light"
+primaryColor = "#1F3A5F"
+backgroundColor = "#F6F7F9"
+secondaryBackgroundColor = "#EDF0F4"
+textColor = "#1B2430"
+linkColor = "#1F5FA8"
+borderColor = "#DDE2E8"
+font = "Pretendard Variable:https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css, sans-serif"
+headingFont = "Pretendard Variable:https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css, sans-serif"
+baseRadius = "0.7rem"
+metricValueFontSize = "1.9rem"
+metricValueFontWeight = 700
+headingFontWeights = [800, 750, 700, 650, 600, 600]
+showWidgetBorder = true
+redColor = "#B42841"
+orangeColor = "#C77C14"
+yellowColor = "#E8A030"
+blueColor = "#3E5A9E"
+greenColor = "#1F8A72"
+grayColor = "#5B6B7F"
+
+[theme.sidebar]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F2F4F7"
+
+[server]
+headless = true
+runOnSave = false
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

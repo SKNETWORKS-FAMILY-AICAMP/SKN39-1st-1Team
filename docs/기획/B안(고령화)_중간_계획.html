@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SilverDrive Korea v2 — 시연 대시보드 &amp; 전체 기능 구현 명세</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, "Noto Sans KR", sans-serif);
+    background: var(--background, #090e1a);
+    color: var(--foreground, #f8fafc);
+    line-height: 1.55;
+    font-size: 13.5px;
+  }
+
+  /* Outer Mode Bar */
+  .top-switcher {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 12px;
+  }
+  .switcher-pills {
+    display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px;
+    background: var(--secondary, #1e293b);
+    border: 1px solid var(--border, #334155);
+    border-radius: var(--radius, 10px);
+  }
+  .sw-btn {
+    padding: 7px 14px; border: none; border-radius: calc(var(--radius, 10px) - 3px);
+    background: transparent; color: var(--muted-foreground, #94a3b8);
+    font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all 0.18s;
+  }
+  .sw-btn:hover { background: var(--accent, #334155); color: var(--accent-foreground, #ffffff); }
+  .sw-btn.active { background: var(--primary, #2563eb); color: var(--primary-foreground, #ffffff); }
+
+  .demo-hint {
+    font-size: 12px; color: var(--muted-foreground, #94a3b8);
+    display: flex; align-items: center; gap: 7px;
+  }
+  .live-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #10b981;
+    box-shadow: 0 0 9px #10b981; display: inline-block;
+    animation: blink 1.8s infinite ease-in-out;
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  /* =========================================================
+     SCOPED PREMIUM DARK STAGE (.sd-stage)
+     ========================================================= */
+  .sd-stage {
+    background:
+      radial-gradient(circle at 10% 8%, rgba(56, 189, 248, 0.14), transparent 38%),
+      radial-gradient(circle at 90% 12%, rgba(244, 63, 94, 0.11), transparent 36%),
+      radial-gradient(circle at 50% 96%, rgba(16, 185, 129, 0.09), transparent 40%),
+      #070b14;
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: var(--radius, 14px);
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  }
+
+  .stage-chrome {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    padding: 12px 18px;
+    background: rgba(15, 23, 42, 0.9);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 10px; }
+  .brand-logo {
+    width: 32px; height: 32px; border-radius: 9px;
+    background: linear-gradient(135deg, #38bdf8, #2563eb);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 14px; color: #ffffff;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+  }
+  .brand-title { font-size: 15.5px; font-weight: 800; letter-spacing: -0.02em; color: #f8fafc; }
+  .brand-sub { font-size: 11px; color: #94a3b8; }
+
+  .stage-nav { display: flex; flex-wrap: wrap; gap: 5px; }
+  .snav-btn {
+    padding: 6px 11px; border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    background: rgba(30, 41, 59, 0.55); color: #94a3b8;
+    font-size: 11.8px; font-weight: 600; cursor: pointer; transition: all 0.18s;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .snav-btn:hover { color: #f8fafc; border-color: rgba(56, 189, 248, 0.45); background: rgba(30, 41, 59, 0.92); }
+  .snav-btn.active {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.94), rgba(14, 165, 233, 0.9));
+    color: #ffffff; border-color: rgba(125, 211, 252, 0.55);
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.32);
+  }
+  .new-dot {
+    font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 999px;
+    background: rgba(16, 185, 129, 0.22); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);
+  }
+  .snav-btn.active .new-dot { background: rgba(255,255,255,0.22); color: #ffffff; border-color: rgba(255,255,255,0.4); }
+
+  .stage-content { padding: 18px; }
+  .view-section { display: none; }
+  .view-section.active { display: block; }
+  .stage-pane { display: none; }
+  .stage-pane.active { display: block; }
+
+  /* KPI Strip */
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 11px;
+    margin-bottom: 16px;
+  }
+  .kpi-box {
+    background: rgba(15, 23, 42, 0.74);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 12px; padding: 12px 14px;
+    position: relative; overflow: hidden;
+  }
+  .kpi-box::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.8), transparent);
+  }
+  .kpi-box.danger::before { background: linear-gradient(90deg, transparent, rgba(244, 63, 94, 0.85), transparent); }
+  .kpi-box.good::before { background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.85), transparent); }
+  .kpi-box.warn::before { background: linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.85), transparent); }
+
+  .kpi-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; gap: 6px; }
+  .kpi-lbl { font-size: 11px; font-weight: 600; color: #94a3b8; }
+  .kpi-delta {
+    font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14); color: #38bdf8; white-space: nowrap;
+  }
+  .kpi-delta.bad { background: rgba(244, 63, 94, 0.16); color: #fb7185; }
+  .kpi-delta.good { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+  .kpi-delta.warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+  .kpi-num-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+  .kpi-num { font-size: 22px; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .kpi-sub { font-size: 11px; color: #64748b; margin-top: 3px; }
+
+  /* Glass Panels */
+  .glass {
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 12px; padding: 16px;
+  }
+  .glass-title {
+    font-size: 14px; font-weight: 700; color: #f8fafc;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 8px;
+  }
+  .glass-sub { font-size: 12px; color: #94a3b8; margin-bottom: 12px; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+  .grid-map { display: grid; grid-template-columns: 1fr 1.28fr; gap: 14px; }
+  @media (max-width: 780px) { .grid-map { grid-template-columns: 1fr; } }
+
+  .grid-bg {
+    background:
+      linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+      rgba(7, 11, 20, 0.76);
+    background-size: 22px 22px;
+    border: 1px solid rgba(56, 189, 248, 0.18);
+    border-radius: 10px; padding: 12px;
+  }
+  .grid-bg svg { width: 100%; height: auto; display: block; }
+
+  /* Map Nodes */
+  .map-node { cursor: pointer; }
+  .map-node:hover .node-core { r: 8.5; }
+  .pulse-ring {
+    transform-box: fill-box; transform-origin: center;
+    animation: pulse 2.2s infinite ease-out;
+  }
+  @keyframes pulse {
+    0% { transform: scale(1); opacity: 0.75; }
+    100% { transform: scale(2.45); opacity: 0; }
+  }
+
+  /* Chips & Buttons */
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .r-chip {
+    padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(30, 41, 59, 0.65); color: #cbd5e1;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .r-chip:hover { border-color: #38bdf8; color: #ffffff; }
+  .r-chip.active { background: #2563eb; border-color: #60a5fa; color: #ffffff; box-shadow: 0 0 12px rgba(37, 99, 235, 0.45); }
+
+  .action-btn {
+    padding: 6px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    background: rgba(56, 189, 248, 0.12); color: #7dd3fc;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .action-btn:hover { background: rgba(56, 189, 248, 0.25); color: #ffffff; }
+
+  /* Pills & Badges */
+  .risk-pill { padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+  .risk-pill.danger { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.45); }
+  .risk-pill.warn { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }
+  .risk-pill.primary { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+  .risk-pill.good { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+  .risk-pill.purple { background: rgba(139, 92, 246, 0.18); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.42); }
+
+  /* Bars & Gauges */
+  .gauge-grid { display: grid; grid-template-columns: 116px 1fr; gap: 14px; align-items: center; margin-bottom: 12px; }
+  @media (max-width: 520px) { .gauge-grid { grid-template-columns: 1fr; } }
+
+  .m-bar-row { margin-bottom: 9px; }
+  .m-bar-head { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px; }
+  .m-bar-lbl { color: #94a3b8; font-weight: 600; }
+  .m-bar-val { color: #f8fafc; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .m-track { height: 7px; border-radius: 999px; background: rgba(30, 41, 59, 0.92); overflow: hidden; }
+  .m-fill { height: 100%; border-radius: 999px; transition: width 0.35s cubic-bezier(.22,1,.36,1); }
+
+  /* FAQ & Info Cards */
+  .faq-card {
+    background: rgba(30, 41, 59, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-left: 3px solid #38bdf8;
+    border-radius: 9px; padding: 11px 13px; margin-bottom: 8px;
+  }
+  .faq-q { font-size: 12.5px; font-weight: 700; color: #f8fafc; margin-bottom: 4px; }
+  .faq-a { font-size: 12px; color: #cbd5e1; margin-bottom: 7px; line-height: 1.5; }
+  .faq-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .ftag {
+    font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.2);
+  }
+  .ftag.cyan { color: #38bdf8; border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.1); }
+  .ftag.green { color: #34d399; border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.1); }
+  .ftag.purple { color: #c4b5fd; border-color: rgba(139, 92, 246, 0.35); background: rgba(139, 92, 246, 0.12); }
+
+  .mask-hl {
+    font-family: var(--font-mono, monospace); font-size: 11px;
+    background: rgba(16, 185, 129, 0.18); color: #34d399;
+    padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(16, 185, 129, 0.35);
+  }
+  .raw-hl {
+    font-family: var(--font-mono, monospace); font-size: 11px;
+    background: rgba(244, 63, 94, 0.18); color: #fda4af;
+    padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(244, 63, 94, 0.35);
+    text-decoration: line-through;
+  }
+
+  /* Form Controls (Dark) */
+  .dark-input, .dark-select {
+    width: 100%; padding: 8px 12px; border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    background: rgba(7, 11, 20, 0.88); color: #f8fafc;
+    font-size: 12.5px; outline: none;
+  }
+  .dark-input:focus, .dark-select:focus { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2); }
+  .form-group { margin-bottom: 12px; }
+  .form-lbl { display: block; font-size: 11.5px; font-weight: 700; color: #94a3b8; margin-bottom: 6px; }
+  .seg-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
+  .seg-btn {
+    padding: 7px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 600;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(30, 41, 59, 0.55); color: #cbd5e1;
+    cursor: pointer; text-align: center; transition: all 0.15s;
+  }
+  .seg-btn:hover { border-color: #38bdf8; color: #ffffff; }
+  .seg-btn.active { background: rgba(37, 99, 235, 0.88); border-color: #60a5fa; color: #ffffff; }
+
+  /* 1:1 Compare Butterfly Bars */
+  .cmp-header {
+    display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 600px) { .cmp-header { grid-template-columns: 1fr; } }
+  .cmp-row {
+    background: rgba(30, 41, 59, 0.45); border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 9px; padding: 10px 12px; margin-bottom: 9px;
+  }
+  .cmp-row-top {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; margin-bottom: 6px;
+  }
+  .cmp-bars {
+    display: grid; grid-template-columns: 1fr 12px 1fr; gap: 6px; align-items: center;
+  }
+  .cmp-left-track { height: 9px; background: rgba(15, 23, 42, 0.85); border-radius: 999px; overflow: hidden; display: flex; justify-content: flex-end; }
+  .cmp-right-track { height: 9px; background: rgba(15, 23, 42, 0.85); border-radius: 999px; overflow: hidden; display: flex; justify-content: flex-start; }
+
+  /* Dark Tables */
+  .dark-table-wrap { overflow-x: auto; border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 10px; }
+  .dark-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .dark-table th, .dark-table td {
+    padding: 9px 11px; text-align: left; border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    vertical-align: top;
+  }
+  .dark-table th { background: rgba(30, 41, 59, 0.8); color: #94a3b8; font-weight: 700; white-space: nowrap; }
+  .dark-table tr:last-child td { border-bottom: none; }
+
+  /* Feature Spec Cards (View 2) */
+  .spec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 13px; }
+  .spec-card {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 12px; padding: 15px 16px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .spec-card.added { border-top: 2px solid #10b981; }
+  .spec-card.core { border-top: 2px solid #38bdf8; }
+  .spec-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .spec-title { font-size: 14px; font-weight: 800; color: #f8fafc; }
+  .spec-what { font-size: 12.2px; color: #cbd5e1; }
+  .spec-how {
+    background: rgba(7, 11, 20, 0.65); border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 8px; padding: 9px 11px; font-size: 11.8px; color: #94a3b8;
+  }
+  .spec-how strong { color: #38bdf8; }
+  details.code-box {
+    background: rgba(7, 11, 20, 0.85); border: 1px solid rgba(56, 189, 248, 0.22);
+    border-radius: 8px; padding: 7px 10px; font-size: 11.5px;
+  }
+  details.code-box summary { cursor: pointer; color: #7dd3fc; font-weight: 700; user-select: none; }
+  details.code-box pre {
+    margin-top: 7px; overflow-x: auto; white-space: pre-wrap;
+    font-family: var(--font-mono, ui-monospace, Menlo, Consolas, monospace);
+    font-size: 11px; color: #e2e8f0; line-height: 1.45;
+  }
+
+  code.inline {
+    font-family: var(--font-mono, monospace); font-size: 11px;
+    background: rgba(30, 41, 59, 0.9); color: #7dd3fc;
+    padding: 1px 5px; border-radius: 4px;
+  }
+
+  .stage-footer {
+    padding: 10px 18px; background: rgba(15, 23, 42, 0.88);
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    font-size: 11px; color: #64748b;
+  }
+</style>
+</head>
+<body>
+
+  <!-- TOP MODE SWITCHER -->
+  <div class="top-switcher">
+    <div class="switcher-pills" id="viewSwitcher">
+      <button class="sw-btn active" data-view="demo">🚀 시연용 라이브 대시보드 (6개 화면)</button>
+      <button class="sw-btn" data-view="features">⚙️ 전체 기능 명세 &amp; 구현(실현) 방식</button>
+      <button class="sw-btn" data-view="blueprint">📋 기획 핵심 &amp; 데이터셋 검증</button>
+    </div>
+    <div class="demo-hint">
+      <span class="live-dot"></span>
+      <span>신규 추가 <strong>4대 기능(자가진단·1:1비교·연도추이·QA모니터)</strong> 모두 인터랙티브 반영 완료</span>
+    </div>
+  </div>
+
+  <!-- MAIN UNIFIED DARK STAGE -->
+  <div class="sd-stage">
+    <!-- Persistent App Header -->
+    <div class="stage-chrome">
+      <div class="brand-wrap">
+        <div class="brand-logo">SD</div>
+        <div>
+          <div class="brand-title">SilverDrive Korea <span style="font-size:11px;font-weight:700;color:#38bdf8;margin-left:4px;">v2.0 SHOWCASE</span></div>
+          <div class="brand-sub">초고령사회·지방소멸 시대, 전국 자동차 안전 관제 &amp; 맞춤형 대응 플랫폼 (B안)</div>
+        </div>
+      </div>
+      <div class="chip-row" style="align-items:center;">
+        <span class="risk-pill good">🟢 공공 3종 100% 확보</span>
+        <span class="risk-pill primary">MySQL + Streamlit</span>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         VIEW 1: INTERACTIVE LIVE DEMO DASHBOARD (6 PANES)
+         ========================================================= -->
+    <div class="view-section active" id="view-demo">
+      <!-- Sub Navigation for 6 Demo Screens -->
+      <div style="padding:12px 18px 0;border-bottom:1px solid rgba(148,163,184,0.12);background:rgba(15,23,42,0.5);">
+        <div class="stage-nav" id="stageNav" style="padding-bottom:12px;">
+          <button class="snav-btn active" data-pane="map">🗺️ 전국 관제 &amp; 진단</button>
+          <button class="snav-btn" data-pane="self">👨‍👩‍👧 부모님 자가진단 <span class="new-dot">+1</span></button>
+          <button class="snav-btn" data-pane="compare">⚖️ 1:1 지역 비교 <span class="new-dot">+2</span></button>
+          <button class="snav-btn" data-pane="trend">📅 연도별 4사분면 추이 <span class="new-dot">+3</span></button>
+          <button class="snav-btn" data-pane="faq">💬 통합 FAQ 검색</button>
+          <button class="snav-btn" data-pane="qa">🛡️ 품질·마스킹 QA <span class="new-dot">+4</span></button>
+        </div>
+      </div>
+
+      <div class="stage-content">
+        <!-- Global KPI Ticker -->
+        <div class="kpi-strip">
+          <div class="kpi-box">
+            <div class="kpi-top"><span class="kpi-lbl">전국 65세+ 고령화율</span><span class="kpi-delta bad">초고령사회 20%+</span></div>
+            <div class="kpi-num-row">
+              <span class="kpi-num">20.0%</span>
+              <svg width="62" height="22" viewBox="0 0 62 22"><polyline fill="none" stroke="#38bdf8" stroke-width="2" points="2,19 17,16 31,12 46,8 60,3"/></svg>
+            </div>
+            <div class="kpi-sub">최근 5년 +4.3%p 상승 (KOSIS)</div>
+          </div>
+          <div class="kpi-box danger">
+            <div class="kpi-top"><span class="kpi-lbl">고령운전자 사고 비중</span><span class="kpi-delta bad">▲ +6.8%p</span></div>
+            <div class="kpi-num-row">
+              <span class="kpi-num">21.6%</span>
+              <svg width="62" height="22" viewBox="0 0 62 22"><polyline fill="none" stroke="#f43f5e" stroke-width="2" points="2,18 17,16 31,12 46,6 60,2"/></svg>
+            </div>
+            <div class="kpi-sub">전체 사고 5건 중 1건 이상 (TAAS)</div>
+          </div>
+          <div class="kpi-box warn">
+            <div class="kpi-top"><span class="kpi-lbl">지방소멸 군 사고 치사율</span><span class="kpi-delta warn">수도권 3.2배</span></div>
+            <div class="kpi-num-row">
+              <span class="kpi-num">4.6%</span>
+              <svg width="62" height="22" viewBox="0 0 62 22"><polyline fill="none" stroke="#f59e0b" stroke-width="2" points="2,14 17,13 31,10 46,7 60,4"/></svg>
+            </div>
+            <div class="kpi-sub">차량 의존도↑ · 대중교통 부족 격차</div>
+          </div>
+          <div class="kpi-box good">
+            <div class="kpi-top"><span class="kpi-lbl">시군구 매칭 · 마스킹 QA</span><span class="kpi-delta good">100% PASS</span></div>
+            <div class="kpi-num-row">
+              <span class="kpi-num">229 <span style="font-size:12px;color:#94a3b8;font-weight:600;">시군구</span></span>
+              <svg width="62" height="22" viewBox="0 0 62 22"><rect x="4" y="10" width="8" height="10" rx="2" fill="#10b981" opacity="0.5"/><rect x="18" y="6" width="8" height="14" rx="2" fill="#10b981" opacity="0.7"/><rect x="32" y="8" width="8" height="12" rx="2" fill="#10b981" opacity="0.85"/><rect x="46" y="3" width="8" height="17" rx="2" fill="#10b981"/></svg>
+            </div>
+            <div class="kpi-sub">국토부 '계' 제거 · 연락처 59건 마스킹</div>
+          </div>
+        </div>
+
+        <!-- ==================== PANE 1: KOREA MAP & DIAGNOSIS ==================== -->
+        <div class="stage-pane active" id="pane-map">
+          <div class="grid-map">
+            <div class="glass">
+              <div class="glass-title">
+                <span>🗺️ 전국 고령운전 위험도 관제 맵</span>
+                <span style="font-size:11px;color:#38bdf8;">노드 클릭 → 실시간 진단</span>
+              </div>
+              <div class="grid-bg">
+                <svg viewBox="0 0 340 395" aria-label="대한민국 고령운전 위험도 관제 지도">
+                  <defs>
+                    <linearGradient id="krFill" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#1e293b" />
+                      <stop offset="100%" stop-color="#0f172a" />
+                    </linearGradient>
+                    <filter id="glowRed"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                  </defs>
+                  <!-- South Korea Silhouette -->
+                  <path d="M126,34 L168,28 L216,44 L245,82 L263,134 L278,192 L274,250 L254,294 L220,316 L184,320 L144,330 L106,334 L86,308 L92,266 L84,224 L94,184 L82,146 L96,106 L104,70 Z"
+                        fill="url(#krFill)" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.6" />
+                  <path d="M99,116 Q165,124 244,114" fill="none" stroke="#38bdf8" stroke-opacity="0.18" stroke-dasharray="3,3" />
+                  <path d="M92,188 Q175,180 268,194" fill="none" stroke="#38bdf8" stroke-opacity="0.18" stroke-dasharray="3,3" />
+                  <path d="M168,120 L176,316" fill="none" stroke="#38bdf8" stroke-opacity="0.18" stroke-dasharray="3,3" />
+                  <ellipse cx="122" cy="368" rx="26" ry="11" fill="url(#krFill)" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.5" />
+
+                  <!-- Legend -->
+                  <circle cx="22" cy="22" r="4.5" fill="#f43f5e" /><text x="32" y="26" font-size="10" fill="#cbd5e1">1등급 최우선 집중관리</text>
+                  <circle cx="22" cy="39" r="4.5" fill="#f59e0b" /><text x="32" y="43" font-size="10" fill="#cbd5e1">2등급 고위험 주의</text>
+                  <circle cx="22" cy="56" r="4.5" fill="#38bdf8" /><text x="32" y="60" font-size="10" fill="#cbd5e1">3등급 도심 관리</text>
+                  <circle cx="22" cy="73" r="4.5" fill="#10b981" /><text x="32" y="77" font-size="10" fill="#cbd5e1">4등급 상대적 안정</text>
+
+                  <!-- Nodes -->
+                  <g class="map-node" data-reg="gangnam">
+                    <circle cx="134" cy="100" r="10" fill="#10b981" opacity="0.22" class="pulse-ring" />
+                    <circle cx="134" cy="100" r="6.5" fill="#10b981" stroke="#fff" stroke-width="1.5" class="node-core" />
+                    <text x="134" y="86" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6ee7b7">서울 강남</text>
+                  </g>
+                  <g class="map-node" data-reg="suwon">
+                    <circle cx="132" cy="128" r="6.5" fill="#38bdf8" stroke="#fff" stroke-width="1.5" class="node-core" />
+                    <text x="102" y="132" text-anchor="end" font-size="10.5" font-weight="700" fill="#7dd3fc">경기 수원</text>
+                  </g>
+                  <g class="map-node" data-reg="jeongseon">
+                    <circle cx="222" cy="106" r="11" fill="#f59e0b" opacity="0.24" class="pulse-ring" />
+                    <circle cx="222" cy="106" r="7" fill="#f59e0b" stroke="#fff" stroke-width="1.5" class="node-core" />
+                    <text x="222" y="91" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fcd34d">강원 정선</text>
+                  </g>
+                  <g class="map-node" data-reg="uiseong" filter="url(#glowRed)">
+                    <circle cx="228" cy="202" r="13" fill="#f43f5e" opacity="0.34" class="pulse-ring" />
+                    <circle cx="228" cy="202" r="8" fill="#f43f5e" stroke="#fff" stroke-width="1.8" class="node-core" />
+                    <text x="228" y="186" text-anchor="middle" font-size="11" font-weight="800" fill="#fda4af">경북 의성 ⚠</text>
+                  </g>
+                  <g class="map-node" data-reg="yeongdo">
+                    <circle cx="248" cy="282" r="6.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5" class="node-core" />
+                    <text x="256" y="297" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fcd34d">부산 영도</text>
+                  </g>
+                  <g class="map-node" data-reg="goheung" filter="url(#glowRed)">
+                    <circle cx="142" cy="308" r="12" fill="#f43f5e" opacity="0.3" class="pulse-ring" />
+                    <circle cx="142" cy="308" r="7.5" fill="#f43f5e" stroke="#fff" stroke-width="1.6" class="node-core" />
+                    <text x="142" y="293" text-anchor="middle" font-size="11" font-weight="800" fill="#fda4af">전남 고흥 ⚠</text>
+                  </g>
+                </svg>
+              </div>
+              <div class="chip-row" id="regionChips" style="margin-top:10px;">
+                <button class="r-chip active" data-reg="uiseong">🚨 경북 의성</button>
+                <button class="r-chip" data-reg="goheung">🚨 전남 고흥</button>
+                <button class="r-chip" data-reg="jeongseon">⚠️ 강원 정선</button>
+                <button class="r-chip" data-reg="yeongdo">⚠️ 부산 영도</button>
+                <button class="r-chip" data-reg="suwon">🏙️ 경기 수원</button>
+                <button class="r-chip" data-reg="gangnam">🛡️ 서울 강남</button>
+              </div>
+            </div>
+            <div class="glass" id="diagBox"></div>
+          </div>
+        </div>
+
+        <!-- ==================== PANE 2: PARENT SELF-CHECK (+1 NEW) ==================== -->
+        <div class="stage-pane" id="pane-self">
+          <div class="grid-map">
+            <div class="glass">
+              <div class="glass-title">
+                <span>👨‍👩‍👧 우리 부모님 운전 안전 자가진단</span>
+                <span class="risk-pill good">추가 기능 #1</span>
+              </div>
+              <div class="glass-sub">5가지 항목만 선택하면 거주 지역 MySQL 위험 통계와 법정 기준을 결합해 <strong>맞춤형 안전 처방 리포트</strong>를 즉시 생성합니다.</div>
+
+              <div class="form-group">
+                <label class="form-lbl">1. 부모님 거주 시군구 (MySQL 지역 위험도 자동 연동)</label>
+                <select class="dark-select" id="scRegion">
+                  <option value="uiseong">경상북도 의성군 (지방소멸 고위험)</option>
+                  <option value="goheung">전라남도 고흥군 (초고령 농어촌)</option>
+                  <option value="jeongseon">강원특별자치도 정선군 (산간 고령화)</option>
+                  <option value="yeongdo">부산광역시 영도구 (광역시 원도심)</option>
+                  <option value="suwon">경기도 수원시 (수도권 대도시)</option>
+                  <option value="gangnam">서울특별시 강남구 (수도권 대중교통 밀집)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-lbl">2. 운전자 연령대 (법정 적성검사 주기 판별)</label>
+                <div class="seg-group" data-sc="age">
+                  <button class="seg-btn" data-val="65">만 65~74세</button>
+                  <button class="seg-btn active" data-val="75">만 75세 이상 (3년 주기)</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-lbl">3. 주간 운전 빈도</label>
+                <div class="seg-group" data-sc="freq">
+                  <button class="seg-btn" data-val="low">주 1~2회</button>
+                  <button class="seg-btn active" data-val="mid">주 3~4회</button>
+                  <button class="seg-btn" data-val="high">매일 운전</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-lbl">4. 야간·고속도로 주행 여부</label>
+                <div class="seg-group" data-sc="env">
+                  <button class="seg-btn" data-val="day">주간·근거리 위주</button>
+                  <button class="seg-btn active" data-val="night">야간·고속도로 포함</button>
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-lbl">5. 현재 차량 첨단 안전장치(ADAS: 전방충돌방지 등)</label>
+                <div class="seg-group" data-sc="adas">
+                  <button class="seg-btn" data-val="yes">주요 ADAS 탑재</button>
+                  <button class="seg-btn active" data-val="no">미탑재 / 노후 차량</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass" id="selfReportBox"></div>
+          </div>
+        </div>
+
+        <!-- ==================== PANE 3: 1:1 REGION COMPARE (+2 NEW) ==================== -->
+        <div class="stage-pane" id="pane-compare">
+          <div class="glass" style="margin-bottom:14px;">
+            <div class="glass-title">
+              <span>⚖️ 두 지역 1:1 정면 비교 모드 (Compare Mode)</span>
+              <span class="risk-pill good">추가 기능 #2</span>
+            </div>
+            <div class="glass-sub">예: <strong>[부모님 댁]</strong>과 <strong>[내가 사는 곳]</strong>을 나란히 선택해 고령화·차량 의존도·치사율 격차를 정면 비교합니다.</div>
+
+            <div class="cmp-header">
+              <div>
+                <label class="form-lbl">지역 A (좌측 기준)</label>
+                <select class="dark-select" id="cmpA">
+                  <option value="uiseong" selected>🚨 경상북도 의성군 (지방소멸 군)</option>
+                  <option value="goheung">🚨 전라남도 고흥군 (초고령 농어촌)</option>
+                  <option value="jeongseon">⚠️ 강원특별자치도 정선군</option>
+                  <option value="yeongdo">⚠️ 부산광역시 영도구</option>
+                  <option value="suwon">🏙️ 경기도 수원시</option>
+                  <option value="gangnam">🛡️ 서울특별시 강남구</option>
+                </select>
+              </div>
+              <div style="text-align:center;padding-top:18px;">
+                <button class="action-btn" id="swapCmpBtn" type="button">⇄ 맞바꾸기</button>
+              </div>
+              <div>
+                <label class="form-lbl">지역 B (우측 비교)</label>
+                <select class="dark-select" id="cmpB">
+                  <option value="uiseong">🚨 경상북도 의성군 (지방소멸 군)</option>
+                  <option value="goheung">🚨 전라남도 고흥군 (초고령 농어촌)</option>
+                  <option value="jeongseon">⚠️ 강원특별자치도 정선군</option>
+                  <option value="yeongdo">⚠️ 부산광역시 영도구</option>
+                  <option value="suwon">🏙️ 경기도 수원시</option>
+                  <option value="gangnam" selected>🛡️ 서울특별시 강남구 (수도권)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="cmpOutput"></div>
+          </div>
+
+          <!-- Macro Capital vs Rural Chart integrated cleanly below -->
+          <div class="glass">
+            <div class="glass-title"><span>📊 전국 3대 권역별 구조적 격차 요약 (수도권 vs 광역시 vs 지방소멸 군)</span></div>
+            <div class="grid-bg">
+              <svg viewBox="0 0 640 195">
+                <rect x="105" y="6" width="11" height="10" rx="2" fill="#38bdf8"/><text x="121" y="15" font-size="10.5" fill="#cbd5e1">고령화율 (%)</text>
+                <rect x="235" y="6" width="11" height="10" rx="2" fill="#f59e0b"/><text x="251" y="15" font-size="10.5" fill="#cbd5e1">1천명당 차량 (대)</text>
+                <rect x="395" y="6" width="11" height="10" rx="2" fill="#f43f5e"/><text x="411" y="15" font-size="10.5" fill="#cbd5e1">고령사고 치사율 (%)</text>
+                <line x1="50" y1="162" x2="595" y2="162" stroke="#475569" />
+
+                <rect x="95" y="114" width="32" height="48" rx="4" fill="#38bdf8"/><text x="111" y="108" text-anchor="middle" font-size="10" font-weight="700" fill="#7dd3fc">17%</text>
+                <rect x="133" y="80" width="32" height="82" rx="4" fill="#f59e0b"/><text x="149" y="74" text-anchor="middle" font-size="10" font-weight="700" fill="#fcd34d">430대</text>
+                <rect x="171" y="122" width="32" height="40" rx="4" fill="#f43f5e"/><text x="187" y="116" text-anchor="middle" font-size="10" font-weight="700" fill="#fda4af">1.4%</text>
+                <text x="149" y="182" text-anchor="middle" font-size="11.5" font-weight="700" fill="#e2e8f0">수도권 대도시</text>
+
+                <rect x="268" y="99" width="32" height="63" rx="4" fill="#38bdf8"/><text x="284" y="93" text-anchor="middle" font-size="10" font-weight="700" fill="#7dd3fc">22%</text>
+                <rect x="306" y="68" width="32" height="94" rx="4" fill="#f59e0b"/><text x="322" y="62" text-anchor="middle" font-size="10" font-weight="700" fill="#fcd34d">490대</text>
+                <rect x="344" y="102" width="32" height="60" rx="4" fill="#f43f5e"/><text x="360" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#fda4af">2.1%</text>
+                <text x="322" y="182" text-anchor="middle" font-size="11.5" font-weight="700" fill="#e2e8f0">지방 광역시</text>
+
+                <rect x="441" y="46" width="32" height="116" rx="4" fill="#38bdf8"/><text x="457" y="40" text-anchor="middle" font-size="10" font-weight="700" fill="#7dd3fc">41%</text>
+                <rect x="479" y="45" width="32" height="117" rx="4" fill="#f59e0b"/><text x="495" y="39" text-anchor="middle" font-size="10" font-weight="700" fill="#fcd34d">620대</text>
+                <rect x="517" y="32" width="32" height="130" rx="4" fill="#f43f5e"/><text x="533" y="26" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fda4af">4.6%</text>
+                <text x="495" y="182" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fb7185">지방소멸 위험 군</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== PANE 4: YEARLY TREND & 4-QUADRANT (+3 NEW) ==================== -->
+        <div class="stage-pane" id="pane-trend">
+          <div class="glass" style="margin-bottom:14px;">
+            <div class="glass-title">
+              <span>📅 2021 vs 2024 연도별 위험도 이동 궤적 &amp; 급상승 Top 5</span>
+              <span class="risk-pill good">추가 기능 #3 (SQL LAG)</span>
+            </div>
+            <div class="glass-sub">2개 핵심 시점(2021 → 2024)을 비교해 <strong>어느 시군구가 가장 빠르게 우상단(고위험군)으로 이동했는지</strong> 추적합니다.</div>
+
+            <div class="chip-row" id="trendModeBtns" style="margin-bottom:12px;">
+              <button class="r-chip active" data-tm="vector">🔀 2021 → 2024 이동 궤적 (추천)</button>
+              <button class="r-chip" data-tm="2021">📆 2021년 스냅샷</button>
+              <button class="r-chip" data-tm="2024">📆 2024년 스냅샷</button>
+            </div>
+
+            <div class="grid-bg" style="padding:14px;">
+              <svg viewBox="0 0 640 272" id="trendSvg"></svg>
+            </div>
+          </div>
+
+          <div class="glass">
+            <div class="glass-title">
+              <span>🔥 3년간 고령운전 위험도 급상승 시군구 Top 5 (MySQL 윈도우 함수 <code>LAG()</code> 산출)</span>
+            </div>
+            <div class="dark-table-wrap">
+              <table class="dark-table">
+                <thead>
+                  <tr><th>순위</th><th>시군구</th><th>2021 고령화율</th><th>2024 고령화율</th><th>3년 치사율 변화</th><th>위험지수 증감</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>1</strong></td><td><strong>경상북도 의성군</strong></td><td>41.6%</td><td><strong>45.2%</strong> <span class="ftag cyan">+3.6%p</span></td><td>4.1% → <strong style="color:#fb7185;">4.9%</strong></td><td><span class="risk-pill danger">▲ +11점</span></td></tr>
+                  <tr><td><strong>2</strong></td><td><strong>전라남도 고흥군</strong></td><td>40.5%</td><td><strong>43.8%</strong> <span class="ftag cyan">+3.3%p</span></td><td>3.2% → <strong style="color:#fb7185;">3.8%</strong></td><td><span class="risk-pill danger">▲ +9점</span></td></tr>
+                  <tr><td><strong>3</strong></td><td><strong>강원특별자치도 정선군</strong></td><td>29.4%</td><td><strong>33.5%</strong> <span class="ftag cyan">+4.1%p</span></td><td>2.6% → <strong style="color:#fbbf24;">3.1%</strong></td><td><span class="risk-pill warn">▲ +8점</span></td></tr>
+                  <tr><td><strong>4</strong></td><td><strong>부산광역시 영도구</strong></td><td>27.5%</td><td><strong>31.2%</strong> <span class="ftag cyan">+3.7%p</span></td><td>1.7% → <strong style="color:#fbbf24;">2.0%</strong></td><td><span class="risk-pill warn">▲ +6점</span></td></tr>
+                  <tr><td><strong>5</strong></td><td><strong>서울특별시 강남구</strong></td><td>14.4%</td><td><strong>16.8%</strong> <span class="ftag cyan">+2.4%p</span></td><td>1.3% → <strong style="color:#34d399;">1.2%</strong></td><td><span class="risk-pill good">▼ -1점 (안정)</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== PANE 5: INTEGRATED FAQ SEARCH ==================== -->
+        <div class="stage-pane" id="pane-faq">
+          <div class="glass">
+            <div class="glass-title">
+              <span>💬 공공(BS4) · 제조사(Selenium) 통합 안전 FAQ 검색</span>
+              <span class="ftag green">🔒 개인정보·연락처 정규식 마스킹 완료</span>
+            </div>
+            <div class="chip-row" style="margin-bottom:8px;" id="faqStageBtns">
+              <button class="r-chip active" data-st="ALL">전체 단계 (6)</button>
+              <button class="r-chip" data-st="적성검사·교육">📋 적성검사·교육</button>
+              <button class="r-chip" data-st="면허 자진반납">🪪 면허 자진반납</button>
+              <button class="r-chip" data-st="차량 안전기술(ADAS)">🛡️ 차량 안전기술(ADAS)</button>
+            </div>
+            <div class="chip-row" style="margin-bottom:10px;" id="faqOrgBtns">
+              <button class="r-chip active" data-org="ALL">전체 기관</button>
+              <button class="r-chip" data-org="BS4">🏛️ 공공기관 (BS4)</button>
+              <button class="r-chip" data-org="Selenium">🚘 완성차 제조사 (Selenium)</button>
+            </div>
+            <input type="text" class="dark-input" id="faqInput" style="margin-bottom:12px;" placeholder="키워드 검색 (예: 75세, 치매, 반납, 페달, 전방충돌, 센서)..." />
+            <div id="faqOut"></div>
+          </div>
+        </div>
+
+        <!-- ==================== PANE 6: DATA QUALITY & MASKING QA (+4 NEW) ==================== -->
+        <div class="stage-pane" id="pane-qa">
+          <div class="glass" style="margin-bottom:14px;">
+            <div class="glass-title">
+              <span>🛡️ 데이터 정합성 &amp; 개인정보 마스킹 자동 검증 모니터</span>
+              <span class="risk-pill good">추가 기능 #4 (ETL QA)</span>
+            </div>
+            <div class="glass-sub">선행 기수에서 반복 발생한 <strong>국토부 '계' 행 밀림 · 행정구역명 불일치 · 연락처 노출</strong>을 파이프라인 적재 시 자동 검증합니다.</div>
+
+            <div class="kpi-strip" style="margin-bottom:14px;">
+              <div class="kpi-box good">
+                <div class="kpi-top"><span class="kpi-lbl">국토부 '계' 행 제거 검증</span><span class="kpi-delta good">ASSERT PASS</span></div>
+                <div class="kpi-num" style="font-size:17px;">26,297,919대</div>
+                <div class="kpi-sub">시도별 합계 == 원본 전국 합계 (오차 0)</div>
+              </div>
+              <div class="kpi-box good">
+                <div class="kpi-top"><span class="kpi-lbl">3개 기관 시군구 매칭률</span><span class="kpi-delta good">100.0%</span></div>
+                <div class="kpi-num" style="font-size:17px;">229 / 229</div>
+                <div class="kpi-sub">강원·전북·군위군 표준코드 자동 치환</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-top"><span class="kpi-lbl">FAQ 수집 · 중복 제거</span><span class="kpi-delta">유효 93.7%</span></div>
+                <div class="kpi-num" style="font-size:17px;">386건 적재</div>
+                <div class="kpi-sub">원본 412건 중 중복 26건 자동 제외</div>
+              </div>
+              <div class="kpi-box good">
+                <div class="kpi-top"><span class="kpi-lbl">정규식 자동 마스킹 처리</span><span class="kpi-delta good">ZERO LEAK</span></div>
+                <div class="kpi-num" style="font-size:17px;">59건 비식별</div>
+                <div class="kpi-sub">전화번호 47건 · 이메일 12건 치환</div>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="faq-card" style="border-left-color:#10b981;margin:0;">
+                <div class="faq-q">🔍 정규식 마스킹 전/후(Before → After) 실시간 로그 예시</div>
+                <div class="faq-a" style="margin-top:6px;">
+                  <strong>원본 텍스트:</strong> 상세 문의는 담당자 <span class="raw-hl">02-2230-6114</span> 또는 <span class="raw-hl">safety_help@koroad.or.kr</span> 로 연락 바랍니다.<br><br>
+                  <strong>DB 적재본:</strong> 상세 문의는 담당자 <span class="mask-hl">02-****-****</span> 또는 <span class="mask-hl">saf***@***.or.kr</span> 로 연락 바랍니다.
+                </div>
+                <div class="faq-tags">
+                  <span class="ftag green">Regex: r'\d{2,3}-\d{3,4}-\d{4}'</span>
+                  <span class="ftag cyan">적재 전 자동 필터링</span>
+                </div>
+              </div>
+
+              <div class="dark-table-wrap">
+                <table class="dark-table">
+                  <thead>
+                    <tr><th>원본 표기 (불일치)</th><th>표준화 매핑 (REGIONS)</th><th>발생 출처</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><code>강원도 정선군</code></td><td><strong>강원특별자치도 정선군</strong></td><td>2021 국토부·TAAS</td></tr>
+                    <tr><td><code>전라북도 임실군</code></td><td><strong>전북특별자치도 임실군</strong></td><td>2021 KOSIS</td></tr>
+                    <tr><td><code>경상북도 군위군</code></td><td><strong>대구광역시 군위군</strong></td><td>2021~2023 상반기</td></tr>
+                    <tr><td><code>시도 합계 / 소계 / 계</code></td><td><strong style="color:#fb7185;">ROW DROP (합계검증)</strong></td><td>국토부 원본 Excel</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         VIEW 2: ALL 8 FEATURES & HOW THEY ARE IMPLEMENTED (기능 란)
+         ========================================================= -->
+    <div class="view-section" id="view-features">
+      <div class="stage-content">
+        <div class="glass" style="margin-bottom:14px;">
+          <div class="glass-title">
+            <span>⚙️ SilverDrive Korea 전체 기능 명세 &amp; 구현(실현) 아키텍처</span>
+            <div class="chip-row" id="specFilterBtns">
+              <button class="r-chip active" data-sf="all">전체 8개 기능</button>
+              <button class="r-chip" data-sf="core">🔵 기본 핵심 4종</button>
+              <button class="r-chip" data-sf="added">🟢 추가 고도화 4종 (#1~#4)</button>
+            </div>
+          </div>
+          <div class="glass-sub">각 기능이 <strong>실제로 어떤 공공데이터 · MySQL 테이블 · SQL 쿼리 · Python/Streamlit 코드로 구현(실현)</strong>되는지 한눈에 정리했습니다. 각 카드 하단의 <strong>[구현 코드/SQL 구조 펼치기]</strong>를 눌러 확인하세요.</div>
+
+          <!-- Compact Architecture Flow SVG -->
+          <div class="grid-bg" style="margin-bottom:14px;">
+            <svg viewBox="0 0 820 158" aria-label="전체 구현 파이프라인 흐름도">
+              <defs>
+                <marker id="arrC" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+                </marker>
+              </defs>
+              <rect x="10" y="16" width="175" height="126" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="1.4" />
+              <text x="97" y="38" text-anchor="middle" font-size="11.5" font-weight="800" fill="#38bdf8">1. 데이터 수집 (ETL)</text>
+              <text x="97" y="60" text-anchor="middle" font-size="10.2" fill="#e2e8f0">• 국토부·KOSIS·TAAS</text>
+              <text x="97" y="79" text-anchor="middle" font-size="10.2" fill="#e2e8f0">• 도로교통공단 (BS4)</text>
+              <text x="97" y="98" text-anchor="middle" font-size="10.2" fill="#e2e8f0">• 현대·기아 (Selenium)</text>
+              <text x="97" y="122" text-anchor="middle" font-size="9.8" fill="#34d399">무료 공공 3종 + FAQ 2축</text>
+
+              <line x1="185" y1="79" x2="220" y2="79" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrC)" />
+
+              <rect x="225" y="16" width="175" height="126" rx="10" fill="#0f172a" stroke="#10b981" stroke-width="1.4" />
+              <text x="312" y="38" text-anchor="middle" font-size="11.5" font-weight="800" fill="#34d399">2. 정제 · 마스킹 QA</text>
+              <text x="312" y="60" text-anchor="middle" font-size="10.2" fill="#e2e8f0">• '계' 행 제거 &amp; Assert</text>
+              <text x="312" y="79" text-anchor="middle" font-size="10.2" fill="#e2e8f0">• 229 시군구명 표준화</text>
+              <text x="312" y="98" text-anchor="middle" font-size="10.2" fill="#e2e8f0">• 연락처 정규식 마스킹</text>
+              <text x="312" y="122" text-anchor="middle" font-size="9.8" fill="#94a3b8">pandas + re + QA Log</text>
+
+              <line x1="400" y1="79" x2="435" y2="79" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrC)" />
+
+              <rect x="440" y="16" width="175" height="126" rx="10" fill="#0f172a" stroke="#8b5cf6" stroke-width="1.4" />
+              <text x="527" y="38" text-anchor="middle" font-size="11.5" font-weight="800" fill="#c4b5fd">3. MySQL RDB · VIEW</text>
+              <text x="527" y="60" text-anchor="middle" font-size="10.2" fill="#e2e8f0">• REGIONS (PK 연결키)</text>
+              <text x="527" y="79" text-anchor="middle" font-size="10.2" fill="#e2e8f0">• 3종 통계 + FAQ_ITEMS</text>
+              <text x="527" y="98" text-anchor="middle" font-size="10.2" fill="#e2e8f0">• VIEW + LAG() 증감분석</text>
+              <text x="527" y="122" text-anchor="middle" font-size="9.8" fill="#94a3b8">SQLAlchemy / PyMySQL</text>
+
+              <line x1="615" y1="79" x2="650" y2="79" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrC)" />
+
+              <rect x="655" y="16" width="155" height="126" rx="10" fill="#0f172a" stroke="#f59e0b" stroke-width="1.4" />
+              <text x="732" y="38" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fbbf24">4. Streamlit UI</text>
+              <text x="732" y="60" text-anchor="middle" font-size="10.2" fill="#e2e8f0">• Plotly/Folium 맵·차트</text>
+              <text x="732" y="79" text-anchor="middle" font-size="10.2" fill="#e2e8f0">• 자가진단 · 1:1 비교</text>
+              <text x="732" y="98" text-anchor="middle" font-size="10.2" fill="#e2e8f0">• 진단 → FAQ 자동연동</text>
+              <text x="732" y="122" text-anchor="middle" font-size="9.8" fill="#34d399">총 8개 기능 단일 앱</text>
+            </svg>
+          </div>
+
+          <div class="spec-grid" id="specGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         VIEW 3: PROJECT BLUEPRINT & DATASET VERIFICATION
+         ========================================================= -->
+    <div class="view-section" id="view-blueprint">
+      <div class="stage-content">
+        <div class="glass" style="margin-bottom:14px;">
+          <div class="glass-title"><span>🎯 SilverDrive Korea (B안) 핵심 경쟁력 요약</span></div>
+          <div class="grid-2">
+            <div class="faq-card" style="border-left-color:#38bdf8;margin:0;">
+              <div class="faq-q">1. 선행 94개 기수 대비 압도적 희소성 (중복 ≈ 0팀)</div>
+              <div class="faq-a" style="margin:0;">기존 ~25팀이 몰린 '전기차·충전소' 레드오션을 피하고, 초고령사회·지방소멸 지역 고령운전자 안전이라는 시의성 높은 사회문제를 다룹니다.</div>
+            </div>
+            <div class="faq-card" style="border-left-color:#10b981;margin:0;">
+              <div class="faq-q">2. 분자·분모 100% 무료 공공데이터 보장</div>
+              <div class="faq-a" style="margin:0;">국토부(등록) + KOSIS(65세+ 인구) + TAAS(고령사고)가 모두 공식 무료 데이터라, 데이터 미확보로 기획이 축소될 위험이 없습니다.</div>
+            </div>
+            <div class="faq-card" style="border-left-color:#8b5cf6;margin:0;">
+              <div class="faq-q">3. 과제 필수 요구사항 &amp; ERD 연결성 100% 충족</div>
+              <div class="faq-a" style="margin:0;">전국 229개 시군구 등록 현황 + 공공(BS4)·제조사(Selenium) FAQ가 <code class="inline">REGIONS</code>와 <code class="inline">SAFETY_TOPICS</code> 키로 자연스럽게 연결됩니다.</div>
+            </div>
+            <div class="faq-card" style="border-left-color:#f59e0b;margin:0;">
+              <div class="faq-q">4. 현실적 스코프 관리 (5번 지자체 지원금 제외 결정)</div>
+              <div class="faq-a" style="margin:0;">229개 지자체별 공고가 흩어져 공식 CSV가 없는 <strong>5번(반납 지원금 비교)은 과감히 제외</strong>하고, 데이터 신뢰성이 100% 보장된 <strong>1~4번 고도화 기능에 집중</strong>합니다.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass">
+          <div class="glass-title"><span>📦 최종 확정 데이터셋 &amp; 마스킹 검증표</span></div>
+          <div class="dark-table-wrap">
+            <table class="dark-table">
+              <thead>
+                <tr><th>데이터셋</th><th>공식 출처</th><th>수집 스택</th><th>확보 난이도</th><th>마스킹 · 정제 규칙</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>시군구별 자동차 등록 현황</strong></td><td>국토교통 통계누리 / KOSIS</td><td>Excel/CSV → pandas</td><td><span class="risk-pill good">쉬움 (당일)</span></td><td>개인정보 0% / <code>'계'</code> 행 제거 + 전국 합계 검증</td></tr>
+                <tr><td><strong>시군구별 65세+ 고령인구</strong></td><td>KOSIS 주민등록인구통계</td><td>CSV → pandas</td><td><span class="risk-pill good">쉬움 (당일)</span></td><td>개인정보 0% / 2021·2024 시군구명 표준화</td></tr>
+                <tr><td><strong>시군구별 고령운전자 사고</strong></td><td>TAAS 도로교통공단</td><td>Excel → pandas</td><td><span class="risk-pill good">쉬움~보통</span></td><td>개인정보 0% / 치사율·1만대당 사고 VIEW 계산</td></tr>
+                <tr><td><strong>적성검사·면허반납 FAQ</strong></td><td>도로교통공단 · 교통안전공단</td><td><code>requests + BS4</code></td><td><span class="risk-pill good">쉬움</span></td><td>담당자 내선번호·이메일 정규식 자동 마스킹</td></tr>
+                <tr><td><strong>차량 안전기술(ADAS) FAQ</strong></td><td>현대자동차 · 기아 고객지원</td><td><code>Selenium</code></td><td><span class="risk-pill warn">보통</span></td><td>고객센터 연락처 마스킹 + 출처 URL·수집일시 기록</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-footer">
+      <span>SilverDrive Korea v2.0 — SKN 1차 프로젝트 기획·시연 프리뷰 (예시 수치 기반 프로토타입 · 실제 구축 시 MySQL 실데이터 교체)</span>
+      <span>채택 고도화: #1 자가진단 · #2 1:1비교 · #3 연도추이 · #4 QA모니터 (#5 제외)</span>
+    </div>
+  </div>
+
+<script>
+  // ==================== TOP VIEW SWITCHER ====================
+  document.querySelectorAll('#viewSwitcher .sw-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const v = btn.dataset.view;
+      document.querySelectorAll('#viewSwitcher .sw-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+      document.querySelectorAll('.view-section').forEach(s => s.classList.toggle('active', s.id === 'view-' + v));
+    });
+  });
+
+  // ==================== INNER DEMO PANE SWITCHER ====================
+  function openDemoPane(paneId) {
+    document.querySelectorAll('#stageNav .snav-btn').forEach(b => b.classList.toggle('active', b.dataset.pane === paneId));
+    document.querySelectorAll('.stage-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + paneId));
+  }
+  document.querySelectorAll('#stageNav .snav-btn').forEach(btn => {
+    btn.addEventListener('click', () => openDemoPane(btn.dataset.pane));
+  });
+
+  // ==================== SAMPLE REGION DATA ====================
+  const REGIONS = {
+    uiseong: {
+      name: '경상북도 의성군', short: '경북 의성', type: '지방소멸 고위험 군', transit: 'rural',
+      score: 92, score21: 81, color: '#f43f5e', badge: '🚨 1등급 · 최우선 집중관리', cls: 'danger',
+      aging: 45.2, aging21: 41.6, car: 645, fatality: 4.9, fatality21: 4.1,
+      desc: '고령화율이 전국 평균(20%)의 2.2배이며 대중교통 공백으로 차량 의존도와 고령사고 치사율이 최상위권입니다.',
+      rec: '차량 안전기술(ADAS) + 적성검사',
+      faqs: [
+        { org: '현대자동차 · Selenium', stage: '차량 안전기술(ADAS)', q: '전방 충돌방지 보조(FCA)와 페달 오조작 방지 기능은?', a: '전방 카메라·레이더로 충돌 위험 감지 시 자동 긴급 제동을 지원합니다. (점검 문의: <span class="mask-hl">080-***-****</span>)' },
+        { org: '도로교통공단 · BS4', stage: '적성검사·교육', q: '만 75세 이상 면허 갱신 주기와 치매선별검사 절차', a: '3년마다 적성검사와 치매선별검사, 2시간 고령운전자 교통안전교육 이수가 필수입니다. (상담: <span class="mask-hl">1577-****</span>)' }
+      ]
+    },
+    goheung: {
+      name: '전라남도 고흥군', short: '전남 고흥', type: '초고령 농어촌 지역', transit: 'rural',
+      score: 86, score21: 77, color: '#f43f5e', badge: '🚨 1등급 · 집중관리 필요', cls: 'danger',
+      aging: 43.8, aging21: 40.5, car: 590, fatality: 3.8, fatality21: 3.2,
+      desc: '농어촌 생계·이동용 차량 비중이 높아 일률적 반납보다 안전 보조장치 보급과 야간·교차로 안전교육이 시급합니다.',
+      rec: '적성검사·교육 + ADAS',
+      faqs: [
+        { org: '한국교통안전공단 · BS4', stage: '적성검사·교육', q: '고령운전자 교통안전교육 온라인 수강 및 예약 방법', a: '도로교통공단 이러닝센터에서 무료 수강 가능하며 수료증이 면허시험장에 자동 연계됩니다.' },
+        { org: '기아 · Selenium', stage: '차량 안전기술(ADAS)', q: '후측방 충돌방지 보조(BCA) 경고음 크게 설정하기', a: '인포테인먼트 > 차량 > 운전자 보조 > 경고 음량에서 "크게"로 설정 가능합니다.' }
+      ]
+    },
+    jeongseon: {
+      name: '강원특별자치도 정선군', short: '강원 정선', type: '산간 고령화 지역', transit: 'rural',
+      score: 74, score21: 66, color: '#f59e0b', badge: '⚠️ 2등급 · 고위험 주의', cls: 'warn',
+      aging: 33.5, aging21: 29.4, car: 560, fatality: 3.1, fatality21: 2.6,
+      desc: '산간·굽은 도로 비중이 높고 겨울철 결빙 위험이 커 차로이탈방지(LKA) 활용 및 정기 안전점검 안내가 중요합니다.',
+      rec: '차량 안전기술(ADAS)',
+      faqs: [
+        { org: '기아 · Selenium', stage: '차량 안전기술(ADAS)', q: '차로 이탈방지 보조(LKA) 작동 조건과 주의사항', a: '시속 60km 이상 주행 시 차선 이탈을 감지해 조향을 보조합니다. (오토큐: <span class="mask-hl">080-***-****</span>)' },
+        { org: '도로교통공단 · BS4', stage: '면허 자진반납', q: '운전면허 자진반납 신청 방법 및 절차 안내', a: '신분증과 운전면허증을 지참해 거주지 주민센터에 방문하면 원스톱 반납 신청이 가능합니다.' }
+      ]
+    },
+    yeongdo: {
+      name: '부산광역시 영도구', short: '부산 영도', type: '광역시 원도심 초고령구', transit: 'urban',
+      score: 65, score21: 59, color: '#f59e0b', badge: '⚠️ 2등급 · 도심 고령 주의', cls: 'warn',
+      aging: 31.2, aging21: 27.5, car: 410, fatality: 2.0, fatality21: 1.7,
+      desc: '광역시 내 최고 수준의 고령화율과 경사로·좁은 골목이 많아 도심 저속 주차 충돌방지(PCA) 및 면허반납 유도가 효과적입니다.',
+      rec: '면허 자진반납 + PCA',
+      faqs: [
+        { org: '도로교통공단 · BS4', stage: '면허 자진반납', q: '광역시 고령운전자 원스톱 면허 반납 신청 방법', a: '신분증과 면허증을 지참해 동주민센터 방문 시 즉시 반납 신청이 가능합니다.' },
+        { org: '현대자동차 · Selenium', stage: '차량 안전기술(ADAS)', q: '저속 주차 충돌방지 보조(PCA) 기능 안내', a: '후진·주차 중 보행자나 장애물 감지 시 자동 제동으로 골목길 사고를 예방합니다.' }
+      ]
+    },
+    suwon: {
+      name: '경기도 수원시', short: '경기 수원', type: '수도권 대도시', transit: 'urban',
+      score: 38, score21: 36, color: '#38bdf8', badge: '🏙️ 3등급 · 도심 일반 관리', cls: 'primary',
+      aging: 14.1, aging21: 12.2, car: 455, fatality: 1.5, fatality21: 1.5,
+      desc: '고령화율은 전국 평균 이하이나 등록 차량 총량이 커 교차로 사고 예방 및 대중교통 연계 반납 유도가 적합합니다.',
+      rec: '면허 자진반납',
+      faqs: [
+        { org: '도로교통공단 · BS4', stage: '면허 자진반납', q: '면허 자진반납 후 추후 다시 운전면허를 취득할 수 있나요?', a: '취소 후에도 적성검사 및 학과·기능·도로주행 시험을 다시 통과하면 재취득이 가능합니다. (담당: <span class="mask-hl">02-****-****</span>)' },
+        { org: '기아 · Selenium', stage: '차량 안전기술(ADAS)', q: '스마트 크루즈 컨트롤(SCC) 도심 정체구간 사용법', a: '전방 차량과 거리를 자동 유지하며 정차 및 재출발을 지원해 피로도를 낮춰줍니다.' }
+      ]
+    },
+    gangnam: {
+      name: '서울특별시 강남구', short: '서울 강남', type: '수도권 대중교통 밀집', transit: 'urban',
+      score: 26, score21: 27, color: '#10b981', badge: '🛡️ 4등급 · 상대적 안정', cls: 'good',
+      aging: 16.8, aging21: 14.4, car: 440, fatality: 1.2, fatality21: 1.3,
+      desc: '지하철·버스 접근성이 우수해 고령사고 치사율이 최저 수준입니다. 자진반납 안내와 첨단 안전사양 활용에 적합합니다.',
+      rec: '면허 자진반납 + ADAS',
+      faqs: [
+        { org: '도로교통공단 · BS4', stage: '면허 자진반납', q: '거주지 주민센터 원스톱 면허 반납 신청 절차는?', a: '거주지 동주민센터에 운전면허증과 신분증을 제출하면 경찰서 방문 없이 원스톱으로 처리됩니다. (문의: <span class="mask-hl">02-****-****</span>)' },
+        { org: '현대자동차 · Selenium', stage: '차량 안전기술(ADAS)', q: '고령 운전자를 위한 안전 보조장치 센서 점검 주기', a: '경미한 접촉사고나 전면 유리 교체 후에는 블루핸즈에서 카메라·레이더 보정을 권장합니다.' }
+      ]
+    }
+  };
+
+  // ==================== PANE 1: MAP DIAGNOSIS ====================
+  let selectedMapReg = 'uiseong';
+  function renderDiagnosis(key) {
+    selectedMapReg = key;
+    const r = REGIONS[key];
+    document.querySelectorAll('#regionChips .r-chip').forEach(c => c.classList.toggle('active', c.dataset.reg === key));
+
+    const circ = 2 * Math.PI * 42;
+    const dashOffset = circ * (1 - r.score / 100);
+    const faqHtml = r.faqs.map(f => `
+      <div class="faq-card">
+        <div class="faq-q">Q. ${f.q}</div>
+        <div class="faq-a">${f.a}</div>
+        <div class="faq-tags">
+          <span class="ftag">${f.org}</span>
+          <span class="ftag cyan">자동 매핑: ${f.stage}</span>
+          <span class="ftag green">🔒 마스킹 완료</span>
+        </div>
+      </div>`).join('');
+
+    document.getElementById('diagBox').innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:11px;margin-bottom:11px;border-bottom:1px solid rgba(148,163,184,0.14);">
+        <div>
+          <div style="font-size:17.5px;font-weight:800;color:#f8fafc;">${r.name}</div>
+          <div style="font-size:11.5px;color:#94a3b8;">${r.type} · MySQL 실시간 결합 진단</div>
+        </div>
+        <span class="risk-pill ${r.cls}">${r.badge}</span>
+      </div>
+
+      <div class="gauge-grid">
+        <div style="text-align:center;">
+          <svg width="106" height="106" viewBox="0 0 106 106">
+            <circle cx="53" cy="53" r="42" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="9" />
+            <circle cx="53" cy="53" r="42" fill="none" stroke="${r.color}" stroke-width="9"
+              stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}"
+              transform="rotate(-90 53 53)" />
+            <text x="53" y="50" text-anchor="middle" font-size="22" font-weight="800" fill="#f8fafc">${r.score}</text>
+            <text x="53" y="67" text-anchor="middle" font-size="10" font-weight="600" fill="#94a3b8">안전위험 지수</text>
+          </svg>
+        </div>
+        <div>
+          <div class="m-bar-row">
+            <div class="m-bar-head"><span class="m-bar-lbl">고령화율 (전국평균 20%)</span><span class="m-bar-val">${r.aging}%</span></div>
+            <div class="m-track"><div class="m-fill" style="width:${Math.min(100, r.aging * 2)}%;background:#38bdf8;"></div></div>
+          </div>
+          <div class="m-bar-row">
+            <div class="m-bar-head"><span class="m-bar-lbl">차량 의존도 (인구 1천명당)</span><span class="m-bar-val">${r.car}대</span></div>
+            <div class="m-track"><div class="m-fill" style="width:${Math.min(100, r.car / 7)}%;background:#f59e0b;"></div></div>
+          </div>
+          <div class="m-bar-row" style="margin-bottom:0;">
+            <div class="m-bar-head"><span class="m-bar-lbl">고령사고 치사율 (평균 2.2%)</span><span class="m-bar-val">${r.fatality}%</span></div>
+            <div class="m-track"><div class="m-fill" style="width:${Math.min(100, r.fatality * 19)}%;background:#f43f5e;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:12px;color:#cbd5e1;background:rgba(30,41,59,0.52);padding:9px 12px;border-radius:8px;margin-bottom:10px;border:1px solid rgba(148,163,184,0.14);">
+        💡 <strong>진단 요약:</strong> ${r.desc}
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+        <button class="action-btn" type="button" onclick="jumpToSelf('${key}')">👨‍👩‍👧 이 지역으로 부모님 자가진단 →</button>
+        <button class="action-btn" type="button" onclick="jumpToCompare('${key}')">⚖️ 서울 강남과 1:1 비교 →</button>
+      </div>
+
+      <div style="font-size:12px;font-weight:700;color:#38bdf8;margin-bottom:7px;">🔗 진단 결과 → 맞춤 공공·제조사 FAQ 자동 추천 (${r.rec})</div>
+      ${faqHtml}
+    `;
+  }
+  window.jumpToSelf = function(key) {
+    document.getElementById('scRegion').value = key;
+    renderSelfCheck();
+    openDemoPane('self');
+  };
+  window.jumpToCompare = function(key) {
+    document.getElementById('cmpA').value = key;
+    document.getElementById('cmpB').value = key === 'gangnam' ? 'uiseong' : 'gangnam';
+    renderCompare();
+    openDemoPane('compare');
+  };
+  document.querySelectorAll('.map-node').forEach(n => n.addEventListener('click', () => renderDiagnosis(n.dataset.reg)));
+  document.querySelectorAll('#regionChips .r-chip').forEach(c => c.addEventListener('click', () => renderDiagnosis(c.dataset.reg)));
+  renderDiagnosis('uiseong');
+
+  // ==================== PANE 2: PARENT SELF-CHECK (+1 NEW) ====================
+  const scState = { age: '75', freq: 'mid', env: 'night', adas: 'no' };
+  document.querySelectorAll('.seg-group').forEach(grp => {
+    const key = grp.dataset.sc;
+    grp.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        scState[key] = btn.dataset.val;
+        grp.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderSelfCheck();
+      });
+    });
+  });
+  document.getElementById('scRegion').addEventListener('change', renderSelfCheck);
+
+  function renderSelfCheck() {
+    const regKey = document.getElementById('scRegion').value;
+    const r = REGIONS[regKey];
+    let risk = Math.round(r.score * 0.45);
+    if (scState.age === '75') risk += 20; else risk += 8;
+    if (scState.freq === 'high') risk += 12; else if (scState.freq === 'mid') risk += 7; else risk += 3;
+    if (scState.env === 'night') risk += 13; else risk += 3;
+    if (scState.adas === 'no') risk += 15; else risk += 2;
+    risk = Math.min(99, Math.max(15, risk));
+
+    let grade, cls, col;
+    if (risk >= 75) { grade = '🚨 고위험 · 즉각 안전 조치 권장'; cls = 'danger'; col = '#f43f5e'; }
+    else if (risk >= 50) { grade = '⚠️ 주의 · 예방 점검 및 교육 필요'; cls = 'warn'; col = '#f59e0b'; }
+    else { grade = '🛡️ 양호 · 정기 점검 유지'; cls = 'good'; col = '#10b981'; }
+
+    const legal = scState.age === '75'
+      ? '<strong>만 75세 이상 법정 의무:</strong> 3년 주기 적성검사 + 치매안심센터 무료 치매선별검사 + 2시간 고령운전자 교통안전교육 필수 이수'
+      : '<strong>만 65~74세 기준:</strong> 5년 주기 적성검사 대상 (도로교통공단 무료 고령운전자 안전교육 수강 시 보험료 할인 혜택 확인 권장)';
+
+    const strategy = (r.transit === 'rural' && scState.adas === 'no')
+      ? '대중교통이 부족한 지역이므로 즉각적인 면허 반납이 어렵습니다. <strong>① ADAS(전방충돌방지·페달오조작방지) 탑재 차량 교체/보강</strong>과 <strong>② 야간·고속도로 주행 최소화</strong>를 최우선 권장합니다.'
+      : (r.transit === 'urban' && risk >= 65)
+        ? '대중교통 접근성이 우수한 도심 지역입니다. 가족과 상의하여 <strong>주민센터 원스톱 면허 자진반납</strong>을 적극 검토하고, 운행 지속 시 저속 주차 충돌방지(PCA) 점검을 권장합니다.'
+        : '현재 조건에서는 <strong>정기 적성검사 일정 관리</strong>와 <strong>차량 전방 센서·타이어 주기적 점검</strong>을 병행하시면 안전하게 운행하실 수 있습니다.';
+
+    const circ = 2 * Math.PI * 40;
+    const off = circ * (1 - risk / 100);
+
+    document.getElementById('selfReportBox').innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid rgba(148,163,184,0.14);">
+        <div>
+          <div style="font-size:16px;font-weight:800;color:#f8fafc;">📋 맞춤형 부모님 안전 진단 리포트</div>
+          <div style="font-size:11.5px;color:#94a3b8;">거주지(${r.name} 위험지수 ${r.score}) + 운전 습관 4항목 결합 산출</div>
+        </div>
+        <span class="risk-pill ${cls}">${grade}</span>
+      </div>
+
+      <div class="gauge-grid">
+        <div style="text-align:center;">
+          <svg width="102" height="102" viewBox="0 0 102 102">
+            <circle cx="51" cy="51" r="40" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="9" />
+            <circle cx="51" cy="51" r="40" fill="none" stroke="${col}" stroke-width="9"
+              stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"
+              transform="rotate(-90 51 51)" />
+            <text x="51" y="49" text-anchor="middle" font-size="22" font-weight="800" fill="#f8fafc">${risk}</text>
+            <text x="51" y="65" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8">종합 위험점수</text>
+          </svg>
+        </div>
+        <div>
+          <div class="faq-card" style="border-left-color:#38bdf8;margin-bottom:8px;padding:9px 11px;">
+            <div class="faq-a" style="margin:0;">📋 ${legal}</div>
+          </div>
+          <div class="faq-card" style="border-left-color:${col};margin:0;padding:9px 11px;">
+            <div class="faq-a" style="margin:0;">🧭 <strong>맞춤 행동 권고:</strong> ${strategy}</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:12px;font-weight:700;color:#34d399;margin-bottom:7px;">🔗 지금 바로 확인해야 할 맞춤 FAQ (자동 추천)</div>
+      ${r.faqs.map(f => `
+        <div class="faq-card" style="padding:9px 12px;">
+          <div class="faq-q">Q. ${f.q}</div>
+          <div class="faq-a" style="margin-bottom:5px;">${f.a}</div>
+          <div class="faq-tags"><span class="ftag">${f.org}</span><span class="ftag cyan">${f.stage}</span></div>
+        </div>`).join('')}
+    `;
+  }
+  renderSelfCheck();
+
+  // ==================== PANE 3: 1:1 COMPARE (+2 NEW) ====================
+  function renderCompare() {
+    const a = REGIONS[document.getElementById('cmpA').value];
+    const b = REGIONS[document.getElementById('cmpB').value];
+
+    const metrics = [
+      { lbl: '종합 안전위험 지수 (점)', va: a.score, vb: b.score, unit: '점', max: 100, colA: '#f43f5e', colB: '#38bdf8' },
+      { lbl: '65세 이상 고령화율 (%)', va: a.aging, vb: b.aging, unit: '%', max: 50, colA: '#fb7185', colB: '#38bdf8' },
+      { lbl: '인구 1천 명당 차량 의존도', va: a.car, vb: b.car, unit: '대', max: 700, colA: '#f59e0b', colB: '#60a5fa' },
+      { lbl: '고령운전자 사고 치사율 (%)', va: a.fatality, vb: b.fatality, unit: '%', max: 5.5, colA: '#f43f5e', colB: '#10b981' }
+    ];
+
+    const ratioFat = (a.fatality / b.fatality).toFixed(1);
+    const diffAge = (a.aging - b.aging).toFixed(1);
+    const summaryText = a.name === b.name
+      ? '서로 다른 두 시군구를 선택하시면 격차 배수가 자동 계산됩니다.'
+      : `<strong>${a.short}</strong>은(는) <strong>${b.short}</strong> 대비 고령화율이 <strong>${diffAge > 0 ? '+' + diffAge : diffAge}%p</strong>, 고령사고 치사율이 <strong>${ratioFat}배</strong> 수준입니다.`;
+
+    const rowsHtml = metrics.map(m => `
+      <div class="cmp-row">
+        <div class="cmp-row-top">
+          <strong style="color:${m.colA};">${a.short}: ${m.va}${m.unit}</strong>
+          <span style="color:#94a3b8;font-weight:700;">${m.lbl}</span>
+          <strong style="color:${m.colB};">${b.short}: ${m.vb}${m.unit}</strong>
+        </div>
+        <div class="cmp-bars">
+          <div class="cmp-left-track"><div style="width:${Math.min(100, (m.va / m.max) * 100)}%;background:${m.colA};border-radius:999px;"></div></div>
+          <div style="text-align:center;color:#475569;font-size:10px;">|</div>
+          <div class="cmp-right-track"><div style="width:${Math.min(100, (m.vb / m.max) * 100)}%;background:${m.colB};border-radius:999px;"></div></div>
+        </div>
+      </div>`).join('');
+
+    document.getElementById('cmpOutput').innerHTML = `
+      <div style="background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.3);border-radius:9px;padding:10px 13px;margin-bottom:12px;font-size:12.5px;color:#e2e8f0;">
+        ⚡ <strong>1:1 핵심 격차 요약:</strong> ${summaryText}
+      </div>
+      ${rowsHtml}
+    `;
+  }
+  document.getElementById('cmpA').addEventListener('change', renderCompare);
+  document.getElementById('cmpB').addEventListener('change', renderCompare);
+  document.getElementById('swapCmpBtn').addEventListener('click', () => {
+    const elA = document.getElementById('cmpA');
+    const elB = document.getElementById('cmpB');
+    const tmp = elA.value; elA.value = elB.value; elB.value = tmp;
+    renderCompare();
+  });
+  renderCompare();
+
+  // ==================== PANE 4: YEARLY 4-QUADRANT TREND (+3 NEW) ====================
+  function renderTrendSvg(mode) {
+    // Map aging (10~50%) -> x (65~615), fatality (0.8~5.5%) -> y (232~22)
+    const sx = v => 65 + ((v - 10) / 40) * 545;
+    const sy = v => 232 - ((v - 0.8) / 4.7) * 210;
+    const avgX = sx(20), avgY = sy(2.2);
+
+    let ptsHtml = '';
+    Object.values(REGIONS).forEach(r => {
+      const x21 = sx(r.aging21), y21 = sy(r.fatality21);
+      const x24 = sx(r.aging), y24 = sy(r.fatality);
+      if (mode === 'vector') {
+        ptsHtml += `
+          <circle cx="${x21.toFixed(1)}" cy="${y21.toFixed(1)}" r="6" fill="none" stroke="${r.color}" stroke-width="1.5" stroke-dasharray="2,2" opacity="0.65" />
+          <line x1="${x21.toFixed(1)}" y1="${y21.toFixed(1)}" x2="${x24.toFixed(1)}" y2="${y24.toFixed(1)}" stroke="${r.color}" stroke-width="2" marker-end="url(#arrT)" opacity="0.88" />
+          <circle cx="${x24.toFixed(1)}" cy="${y24.toFixed(1)}" r="9" fill="${r.color}" opacity="0.88" stroke="#fff" stroke-width="1.3" />
+          <text x="${x24.toFixed(1)}" y="${(y24 - 13).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f8fafc">${r.short}</text>
+        `;
+      } else if (mode === '2021') {
+        ptsHtml += `
+          <circle cx="${x21.toFixed(1)}" cy="${y21.toFixed(1)}" r="9" fill="${r.color}" opacity="0.68" stroke="#cbd5e1" stroke-width="1.2" />
+          <text x="${x21.toFixed(1)}" y="${(y21 - 13).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#cbd5e1">${r.short} (${r.aging21}%)</text>
+        `;
+      } else {
+        ptsHtml += `
+          <circle cx="${x24.toFixed(1)}" cy="${y24.toFixed(1)}" r="10" fill="${r.color}" opacity="0.9" stroke="#fff" stroke-width="1.4" />
+          <text x="${x24.toFixed(1)}" y="${(y24 - 14).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f8fafc">${r.short} (${r.aging}%)</text>
+        `;
+      }
+    });
+
+    document.getElementById('trendSvg').innerHTML = `
+      <defs>
+        <marker id="arrT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#ffffff" />
+        </marker>
+      </defs>
+      <rect x="${avgX.toFixed(1)}" y="18" width="${(615 - avgX).toFixed(1)}" height="${(avgY - 18).toFixed(1)}" rx="6" fill="rgba(244,63,94,0.10)" stroke="rgba(244,63,94,0.28)" />
+      <text x="606" y="34" text-anchor="end" font-size="10.5" font-weight="800" fill="#fb7185">Q1. 최우선 집중관리군 (고령화↑ · 치사율↑)</text>
+      <rect x="65" y="${avgY.toFixed(1)}" width="${(avgX - 65).toFixed(1)}" height="${(232 - avgY).toFixed(1)}" rx="6" fill="rgba(16,185,129,0.08)" stroke="rgba(16,185,129,0.24)" />
+      <text x="73" y="224" font-size="10" font-weight="700" fill="#34d399">Q3. 안정군</text>
+
+      <line x1="65" y1="18" x2="65" y2="232" stroke="#475569" stroke-width="1.5" />
+      <line x1="65" y1="232" x2="615" y2="232" stroke="#475569" stroke-width="1.5" />
+      <line x1="${avgX.toFixed(1)}" y1="18" x2="${avgX.toFixed(1)}" y2="232" stroke="#64748b" stroke-dasharray="4,4" />
+      <line x1="65" y1="${avgY.toFixed(1)}" x2="615" y2="${avgY.toFixed(1)}" stroke="#64748b" stroke-dasharray="4,4" />
+      <text x="${(avgX + 5).toFixed(1)}" y="226" font-size="9.5" fill="#94a3b8">평균 고령화 20%</text>
+      <text x="610" y="${(avgY - 5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#94a3b8">평균 치사율 2.2%</text>
+      <text x="340" y="258" text-anchor="middle" font-size="11" font-weight="700" fill="#cbd5e1">65세 이상 고령화율 (%) →</text>
+      <text x="20" y="125" text-anchor="middle" font-size="11" font-weight="700" fill="#cbd5e1" transform="rotate(-90 20 125)">고령사고 치사율 (%) →</text>
+      ${ptsHtml}
+    `;
+  }
+  document.querySelectorAll('#trendModeBtns .r-chip').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#trendModeBtns .r-chip').forEach(x => x.classList.toggle('active', x === b));
+      renderTrendSvg(b.dataset.tm);
+    });
+  });
+  renderTrendSvg('vector');
+
+  // ==================== PANE 5: FAQ SEARCH ====================
+  const ALL_FAQS = [
+    { st: '적성검사·교육', stack: 'BS4', org: '도로교통공단 · BS4', q: '만 75세 이상 고령운전자 면허 갱신 주기와 치매선별검사는?', a: '3년마다 적성검사를 받아야 하며 보건소 무료 치매선별검사 결과지와 2시간 교통안전교육 이수가 필수입니다. (문의: <span class="mask-hl">1577-****</span>)' },
+    { st: '적성검사·교육', stack: 'BS4', org: '한국교통안전공단 · BS4', q: '고령운전자 교통안전교육 온라인 수강 및 예약 방법', a: '도로교통공단 이러닝센터에서 무료로 수강 가능하며 수료 내역은 면허시험장에 자동 전송됩니다.' },
+    { st: '면허 자진반납', stack: 'BS4', org: '도로교통공단 · BS4', q: '운전면허 자진반납 원스톱 신청 절차 안내', a: '신분증과 운전면허증을 지참해 거주지 주민센터에 방문하면 경찰서 방문 없이 원스톱 반납 신청이 가능합니다.' },
+    { st: '면허 자진반납', stack: 'BS4', org: '지자체 안전안내 · BS4', q: '면허 자진반납 후 추후 다시 운전면허를 취득할 수 있나요?', a: '자진반납으로 취소된 경우에도 적성검사 및 학과·기능·도로주행 시험을 통과하면 재취득이 가능합니다. (담당: <span class="mask-hl">02-****-****</span>)' },
+    { st: '차량 안전기술(ADAS)', stack: 'Selenium', org: '현대자동차 · Selenium', q: '전방 충돌방지 보조(FCA)와 페달 오조작 방지 기능 안내', a: '전방 레이더·카메라로 충돌 위험 감지 시 자동 긴급 제동을 지원하며, 저속 오조작 급가속을 억제합니다. (고객센터: <span class="mask-hl">080-***-****</span>)' },
+    { st: '차량 안전기술(ADAS)', stack: 'Selenium', org: '기아 · Selenium', q: '후측방 충돌방지 보조(BCA) 및 주차 충돌방지(PCA) 센서 점검', a: '범퍼·유리 센서 이물질이나 접촉사고 이후에는 공식 서비스센터(오토큐)에서 센서 캘리브레이션을 권장합니다.' }
+  ];
+  let curStage = 'ALL', curOrg = 'ALL';
+  function renderFaqList() {
+    const q = document.getElementById('faqInput').value.trim().toLowerCase();
+    const list = ALL_FAQS.filter(f =>
+      (curStage === 'ALL' || f.st === curStage) &&
+      (curOrg === 'ALL' || f.stack === curOrg) &&
+      (!q || f.q.toLowerCase().includes(q) || f.a.toLowerCase().includes(q))
+    );
+    document.getElementById('faqOut').innerHTML = list.length ? list.map(f => `
+      <div class="faq-card">
+        <div class="faq-q">Q. ${f.q}</div>
+        <div class="faq-a">${f.a}</div>
+        <div class="faq-tags"><span class="ftag">${f.org}</span><span class="ftag cyan">${f.st}</span><span class="ftag green">🔒 마스킹 검증</span></div>
+      </div>`).join('') : '<div style="text-align:center;padding:16px;color:#64748b;">조건에 맞는 FAQ가 없습니다.</div>';
+  }
+  document.querySelectorAll('#faqStageBtns .r-chip').forEach(b => b.addEventListener('click', () => {
+    curStage = b.dataset.st;
+    document.querySelectorAll('#faqStageBtns .r-chip').forEach(x => x.classList.toggle('active', x === b));
+    renderFaqList();
+  }));
+  document.querySelectorAll('#faqOrgBtns .r-chip').forEach(b => b.addEventListener('click', () => {
+    curOrg = b.dataset.org;
+    document.querySelectorAll('#faqOrgBtns .r-chip').forEach(x => x.classList.toggle('active', x === b));
+    renderFaqList();
+  }));
+  document.getElementById('faqInput').addEventListener('input', renderFaqList);
+  renderFaqList();
+
+  // ==================== VIEW 2: 8 FEATURE SPECS & HOW-TO ====================
+  const SPECS = [
+    {
+      cat: 'core', badge: '기본 핵심 ①', cls: 'primary',
+      title: '🗺️ 전국 시군구 관제 맵 & 지역 안전 진단',
+      what: '전국 229개 시군구의 고령화율·차량 의존도·고령사고 치사율을 지도와 게이지로 한눈에 진단하고, 하단에 해당 지역 맞춤 FAQ를 자동 추천합니다.',
+      how: '<strong>구현 방식:</strong> MySQL <code class="inline">REGIONS</code> PK로 3개 통계 테이블을 <code class="inline">JOIN</code>한 <code class="inline">VIEW</code>를 생성하고, Streamlit에서 <code class="inline">Plotly / Folium</code> 지도로 렌더링. 지역 선택 시 위험 등급에 매핑된 <code class="inline">SAFETY_TOPICS</code> 키로 FAQ를 자동 쿼리합니다.',
+      code: `CREATE VIEW v_region_safety AS
+SELECT r.region_id, r.sido, r.sigungu,
+       ROUND(p.pop_65 / p.pop_total * 100, 1) AS aging_rate,
+       ROUND(c.reg_cnt / p.pop_total * 1000, 0) AS car_per_1k,
+       ROUND(a.deaths / NULLIF(a.accidents,0) * 100, 2) AS fatality_rate
+FROM regions r
+JOIN car_registrations c USING(region_id, year)
+JOIN elderly_population p USING(region_id, year)
+JOIN elderly_accidents a USING(region_id, year);`
+    },
+    {
+      cat: 'added', badge: '추가 고도화 #1', cls: 'good',
+      title: '👨‍👩‍👧 우리 부모님 운전 안전 자가진단 & 맞춤 리포트',
+      what: '거주 시군구·연령대·운전빈도·야간주행·ADAS 유무 5가지만 선택하면, 실제 MySQL 지역 위험도와 법정 기준을 결합해 맞춤 처방과 핵심 FAQ를 출력합니다.',
+      how: '<strong>구현 방식:</strong> 추가 데이터 수집 없이 Streamlit 위젯(<code class="inline">st.selectbox</code>, <code class="inline">st.radio</code>) 입력값과 MySQL 조회 지역 점수를 가중 합산하는 파이썬 스코어링 함수로 구현. 75세 기준 법정 적성검사 분기 + 지역 유형(수도권/지방군)별 행동 권고를 자동 조합합니다.',
+      code: `def diagnose_parent(region_score, transit_type, age, freq, night, has_adas):
+    risk = round(region_score * 0.45) + (20 if age >= 75 else 8)
+    risk += {'high': 12, 'mid': 7, 'low': 3}[freq]
+    risk += (13 if night else 3) + (15 if not has_adas else 2)
+    stage = '차량 안전기술(ADAS)' if (transit_type=='rural' and not has_adas) else '면허 자진반납'
+    return min(99, risk), stage`
+    },
+    {
+      cat: 'added', badge: '추가 고도화 #2', cls: 'good',
+      title: '⚖️ 두 지역 1:1 정면 비교 모드 (Compare Mode)',
+      what: '사용자가 두 시군구(예: 부모님 댁 vs 내가 사는 곳)를 나란히 골라 4대 안전 지표와 치사율 배수 격차를 대칭 차트로 비교합니다.',
+      how: '<strong>구현 방식:</strong> 기존 <code class="inline">v_region_safety</code> 뷰에서 <code class="inline">WHERE region_id IN (%s, %s)</code> 단 한 번의 쿼리로 두 행을 조회한 뒤, Streamlit <code class="inline">st.columns(2)</code>와 Plotly 수평 대칭 막대차트로 시각화하고 격차 배수(<code class="inline">a / b</code>)를 자동 계산합니다.',
+      code: `SELECT region_id, sigungu, aging_rate, car_per_1k, fatality_rate
+FROM v_region_safety
+WHERE year = 2024 AND region_id IN (%s, %s);
+# Python: fatality_ratio = round(row_a['fatality_rate'] / row_b['fatality_rate'], 1)`
+    },
+    {
+      cat: 'added', badge: '추가 고도화 #3', cls: 'good',
+      title: '📅 연도별 변화(2021→2024) 4사분면 추이 & 급상승 Top 5',
+      what: '2021년과 2024년 두 시점을 비교해 시군구별 위험 이동 궤적(화살표)을 4사분면에 그리고, 3년간 악화 속도가 가장 빠른 Top 5 지역을 랭킹으로 뽑습니다.',
+      how: '<strong>구현 방식:</strong> 행정구역 개편(강원·전북·군위군) 매핑 테이블로 2021·2024년 데이터를 통일 적재한 뒤, MySQL 윈도우 함수 <code class="inline">LAG() OVER (PARTITION BY region_id ORDER BY year)</code>로 3년 증감률을 계산해 Plotly 화살표 주석(Annotation)으로 그립니다.',
+      code: `SELECT sigungu, year, aging_rate,
+       aging_rate - LAG(aging_rate) OVER (PARTITION BY region_id ORDER BY year) AS delta_aging,
+       fatality_rate - LAG(fatality_rate) OVER (PARTITION BY region_id ORDER BY year) AS delta_fatality
+FROM v_region_safety
+WHERE year IN (2021, 2024)
+ORDER BY delta_fatality DESC LIMIT 5;`
+    },
+    {
+      cat: 'core', badge: '기본 핵심 ②', cls: 'primary',
+      title: '📊 수도권 vs 지방소멸 권역 격차 인사이트',
+      what: '전국 시군구를 수도권·광역시·지방소멸 군으로 묶어 대중교통 부족에 따른 차량 의존도와 사고 치사율의 구조적 격차를 입증합니다.',
+      how: '<strong>구현 방식:</strong> <code class="inline">REGIONS</code> 테이블에 권역 구분 컬럼(<code class="inline">region_group</code>: 수도권/광역시/지방군)을 두고 MySQL <code class="inline">GROUP BY region_group</code> 평균 집계 후 그룹 막대차트로 시각화합니다.',
+      code: `SELECT r.region_group,
+       ROUND(AVG(v.aging_rate), 1) AS avg_aging,
+       ROUND(AVG(v.car_per_1k), 0) AS avg_car,
+       ROUND(AVG(v.fatality_rate), 2) AS avg_fatality
+FROM v_region_safety v JOIN regions r USING(region_id)
+WHERE v.year = 2024 GROUP BY r.region_group;`
+    },
+    {
+      cat: 'core', badge: '기본 핵심 ③', cls: 'primary',
+      title: '🕷️ 공공(BS4) · 제조사(Selenium) 듀얼 크롤링 파이프라인',
+      what: '정적 공공 FAQ(도로교통공단·TS)는 BeautifulSoup으로, 동적 제조사 ADAS FAQ(현대·기아)는 Selenium으로 수집해 단계별 태그를 부여합니다.',
+      how: '<strong>구현 방식:</strong> 사이트 성격에 맞춰 수집기를 분리(<code class="inline">crawl_public_bs4.py</code>, <code class="inline">crawl_oem_selenium.py</code>)하고, 질문·답변 내 키워드 규칙으로 <code class="inline">적성검사·교육 / 면허 자진반납 / ADAS</code> 3단계 라벨을 자동 태깅해 MySQL <code class="inline">faq_items</code>에 적재합니다.',
+      code: `# 정적(BS4): requests.get(url) -> BeautifulSoup(res.text, 'html.parser')
+# 동적(Selenium): WebDriverWait(driver, 10).until(EC.presence_of_all_elements_located(...))
+# 자동 태깅: '치매|적성검사' -> '적성검사·교육', '반납' -> '면허 자진반납', 'FCA|ADAS|충돌' -> 'ADAS'`
+    },
+    {
+      cat: 'core', badge: '기본 핵심 ④', cls: 'primary',
+      title: '💬 고령운전자·가족 맞춤 통합 FAQ 검색 UI',
+      what: '안전 대응 3단계 필터, 기관(공공/제조사) 필터, 실시간 키워드 검색으로 원하는 답변을 즉시 찾습니다.',
+      how: '<strong>구현 방식:</strong> MySQL <code class="inline">faq_items</code> 테이블에 <code class="inline">FULLTEXT</code> 또는 파라미터 바인딩 <code class="inline">LIKE %kw%</code> 쿼리를 적용하고, Streamlit에서 카테고리 칩 필터와 검색창을 조합해 마스킹된 답변과 원본 출처 URL을 카드 형태로 출력합니다.',
+      code: `SELECT org_name, crawl_type, safety_stage, question, answer_masked, source_url
+FROM faq_items
+WHERE (%s = 'ALL' OR safety_stage = %s)
+  AND (question LIKE CONCAT('%%', %s, '%%') OR answer_masked LIKE CONCAT('%%', %s, '%%'))
+ORDER BY faq_id DESC;`
+    },
+    {
+      cat: 'added', badge: '추가 고도화 #4', cls: 'good',
+      title: '🛡️ 데이터 정합성 & 개인정보 마스킹 자동 검증 QA 모니터',
+      what: '국토부 \'계\' 행 제거 후 전국 합계 일치 여부, 시군구 100% 매칭률, FAQ 정규식 마스킹 처리 건수를 대시보드에서 투명하게 증빙합니다.',
+      how: '<strong>구현 방식:</strong> ETL 적재 스크립트 실행 시 <code class="inline">assert sum_sido == total_national</code> 검증 결과와 정규식 마스킹 카운트(<code class="inline">re.subn</code>)를 MySQL <code class="inline">etl_qa_logs</code> 테이블에 기록하고, Streamlit QA 탭에서 최신 실행 로그를 읽어 표시합니다.',
+      code: `def mask_pii(text):
+    text, n_tel = re.subn(r'(\\d{2,3})-\\d{3,4}-\\d{4}', r'\\1-****-****', text)
+    text, n_mail = re.subn(r'([\\w.-]{1,3})[\\w.-]*@([\\w.-]+)', r'\\1***@***', text)
+    return text, n_tel, n_mail  # -> etl_qa_logs 테이블에 자동 기록`
+    }
+  ];
+
+  function renderSpecs(filter) {
+    const list = SPECS.filter(s => filter === 'all' || s.cat === filter);
+    document.getElementById('specGrid').innerHTML = list.map(s => `
+      <div class="spec-card ${s.cat}">
+        <div class="spec-head">
+          <div class="spec-title">${s.title}</div>
+          <span class="risk-pill ${s.cls}" style="font-size:10.5px;padding:2px 8px;">${s.badge}</span>
+        </div>
+        <div class="spec-what">${s.what}</div>
+        <div class="spec-how">${s.how}</div>
+        <details class="code-box">
+          <summary>💻 실제 구현 SQL / Python 구조 펼치기</summary>
+          <pre>${s.code}</pre>
+        </details>
+      </div>`).join('');
+  }
+  document.querySelectorAll('#specFilterBtns .r-chip').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#specFilterBtns .r-chip').forEach(x => x.classList.toggle('active', x === b));
+      renderSpecs(b.dataset.sf);
+    });
+  });
+  renderSpecs('all');
+</script>
+</body>
+</html>

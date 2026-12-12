@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" role="img" aria-label="SilverDrive Korea">
+  <rect x="2" y="2" width="36" height="36" rx="10" fill="#1F3A5F"/>
+  <path d="M12 34 C 16.5 26, 24 24.5, 21.5 17 S 25.5 9, 30.5 8" stroke="#FFFFFF" stroke-width="4.2" fill="none" stroke-linecap="round"/>
+  <path d="M12 34 C 16.5 26, 24 24.5, 21.5 17 S 25.5 9, 30.5 8" stroke="#1F3A5F" stroke-width="1.1" stroke-dasharray="2.4 2.8" fill="none" stroke-linecap="round"/>
+  <circle cx="30" cy="11" r="4.6" fill="#3AA68F" stroke="#FFFFFF" stroke-width="1.8"/>
+</svg>
