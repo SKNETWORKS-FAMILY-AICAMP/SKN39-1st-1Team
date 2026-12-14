@@ -5,7 +5,7 @@
 
 [![시연 영상](https://img.youtube.com/vi/cprKSFWFlSw/hqdefault.jpg)](https://youtu.be/cprKSFWFlSw)
 
-[시연 영상 보기 (YouTube, 2분 58초)](https://youtu.be/cprKSFWFlSw) · 발표 자료 [`docs/발표자료/고령운전자_교통안전_v6.pptx`](docs/발표자료/고령운전자_교통안전_v6.pptx)
+[시연 영상 보기 (YouTube, 2분 58초)](https://youtu.be/cprKSFWFlSw) · 발표 자료 [`docs/발표자료/SKN39-1st-1Team.pdf`](docs/발표자료/SKN39-1st-1Team.pdf)
 
 
 ---
