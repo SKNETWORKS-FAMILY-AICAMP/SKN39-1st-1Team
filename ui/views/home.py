@@ -31,11 +31,15 @@ def render() -> None:
     nat = store.national()
     last, prev = nat.iloc[-1], nat.iloc[-2]
 
-    ui.hero("우리 동네 교통안전, 검진 결과를 확인해보세요.",
-            "전국 <b>229개 시군구</b>의 6년치(2020–2025) 고령운전 사고 데이터로 지역의 위험 구조를 진단하고, "
-            "그 결과에 맞는 <b>면허·차량·반납 정보</b>까지 한 번에 연결해 드립니다.",
-            brand="우리 동네 건강검진", eyebrow="전국 고령운전 교통안전 진단 & 면허·차량 통합 가이드",
-            icon="health_and_safety")
+    hero_l, hero_r = st.columns([3.4, 1], gap="large", vertical_alignment="center")
+    with hero_l:
+        ui.hero("우리 동네 교통안전, 검진 결과를 확인해보세요.",
+                "전국 <b>229개 시군구</b>의 6년치(2020–2025) 고령운전 사고 데이터로 지역의 위험 구조를 진단하고, "
+                "그 결과에 맞는 <b>면허·차량·반납 정보</b>까지 한 번에 연결해 드립니다.",
+                brand="우리 동네 건강검진", eyebrow="전국 고령운전 교통안전 진단 & 면허·차량 통합 가이드",
+                icon="health_and_safety")
+    with hero_r:
+        st.html(f'<div class="sd-hero-art"><img src="{ui.asset_uri("home_hero.png")}" alt="안전한 우리 동네 그림"></div>')
     st.space("small")
 
     # ── 페르소나 빠른 시작 ───────────────────────────────────────────────────
@@ -51,9 +55,11 @@ def render() -> None:
          "",
          "면허 자진반납 Q&A 보기", _go_qna, "secondary"),
     ]
-    for col, (key, icon, who, title, desc, label, cb, kind) in zip(cols, cards):
+    avatars = ["persona_guardian.png", "persona_gov.png", "persona_driver.png"]
+    for col, avatar, (key, icon, who, title, desc, label, cb, kind) in zip(cols, avatars, cards):
         with col, st.container(border=True, key=key):
-            st.html(f'<div class="sd-eyebrow" style="margin-bottom:8px">{ui.mi(icon)}{ui.esc(who)}</div>'
+            st.html(f'<div class="sd-persona-head"><img src="{ui.asset_uri(avatar)}" alt="{ui.esc(who)}">'
+                    f'<span class="sd-eyebrow">{ui.mi(icon)}{ui.esc(who)}</span></div>'
                     f'<div class="sd-persona-title">{ui.esc(title)}</div><div class="sd-persona">{desc}</div>')
             st.button(label, on_click=cb, type=kind, width="stretch", key=f"btn_{key}", icon=":material/arrow_forward:",
                       icon_position="right")

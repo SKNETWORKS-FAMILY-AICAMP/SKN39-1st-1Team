@@ -91,6 +91,25 @@ def snapshot(year: int) -> pd.DataFrame:
 
 
 @st.cache_data(show_spinner=False)
+def six_year_average() -> tuple[pd.DataFrame, float, float]:
+    """2020–2025 6년 평균 (6년 합계 기준) — 시군구별 값과 전국 평균 (1,000명당 사고, 치사율).
+
+    해마다 바뀌는 전국 평균 대신 6년 전체를 한 번에 보는 4사분면용.
+    """
+    v = view()
+    keys = ["region_code", "display_name"]
+    g = v.groupby(keys, as_index=False)[["pop65", "elderly_accidents", "elderly_deaths"]].sum()
+    g["acc_per_1k_pop65"] = g["elderly_accidents"] / g["pop65"] * 1000
+    g["fatality_rate"] = (g["elderly_deaths"] / g["elderly_accidents"] * 100).where(g["elderly_accidents"] > 0)
+    years = v["year"].nunique()
+    g["avg_accidents"] = g["elderly_accidents"] / years
+    tot = g[["pop65", "elderly_accidents", "elderly_deaths"]].sum()
+    nat_x = float(tot["elderly_accidents"] / tot["pop65"] * 1000)
+    nat_y = float(tot["elderly_deaths"] / tot["elderly_accidents"] * 100)
+    return g, nat_x, nat_y
+
+
+@st.cache_data(show_spinner=False)
 def series(region_code: str) -> pd.DataFrame:
     return analytics.region_series(view(), region_code)
 
