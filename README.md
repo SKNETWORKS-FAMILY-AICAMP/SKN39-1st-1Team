@@ -11,7 +11,7 @@
 
 | 이름 | 역할 | GitHub |
 |---|---|---|
-| 손민우 | (예: PM · DB 설계) | [@pokemm33](https://github.com/pokemm33) |
+| 손민우 |  | [@pokemm33](https://github.com/pokemm33) |
 | 윤지수 | (예: 데이터 수집 · 크롤링) | [@0ir4mr3pu5](https://github.com/0ir4mr3pu5) |
 | 정환진 | (예: 전처리 · 분석) | [@zeronine714](https://github.com/zeronine714) |
 | 조현진 | (예: Streamlit 화면) | [@elviscabar](https://github.com/elviscabar) |
@@ -292,11 +292,11 @@ SKN-1st-1Team/
 
 | 이름 | 잘한 점 (Keep) | 아쉬운 점 (Problem) | 다음에 시도할 것 (Try) |
 |---|---|---|---|
-| 손민우 | | | |
-| 윤지수 | | | |
-| 정환진 | | | |
-| 조현진 | | | |
-| 조휘지 | | | |
+| 손민우 | 위험유형·안전 단계를 연결 테이블로 설계해 "진단 → 맞춤 FAQ 추천"을 DB에서 바로 조회하게 만들었다. CSV와 MySQL 결과(1,374건)를 자동으로 대조해 데이터 신뢰도를 숫자로 보여줄 수 있었다. | 프로젝트 이름과 산출물 정리가 마지막에 몰려 DB 이름(silverdrive) 등 초기 작업명이 남았다. | 이름·테이블 구조·화면 연결 방식 같은 공통 약속을 첫 주에 확정하고, 정합성 검사를 PR마다 자동 실행해 통합을 더 일찍 시작하겠다. |
+| 윤지수 |  |  |  |
+| 정환진 |  |  |  |
+| 조현진 |  |  |  |
+| 조휘지 |  |  |  |
 
 <details>
 <summary>프로젝트 진행 기록에서 정리한 기술 회고 (초안 — 팀 논의 후 수정)</summary>
