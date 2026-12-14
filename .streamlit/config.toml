@@ -1,4 +1,4 @@
-# SilverDrive Korea 테마·서버 설정 — 프로젝트 루트에서 `streamlit run app.py` 로 실행할 때 적용됩니다.
+# 우리 동네 건강검진 테마·서버 설정 — 프로젝트 루트에서 `streamlit run app.py` 로 실행할 때 적용됩니다.
 [theme]
 base = "light"
 primaryColor = "#1F3A5F"

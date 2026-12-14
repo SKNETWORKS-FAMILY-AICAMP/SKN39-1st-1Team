@@ -1,6 +1,11 @@
-# SilverDrive Korea (실버드라이브 코리아)
+# 우리 동네 건강검진
 
-**전국 고령운전 안전진단 & 면허·차량 통합 가이드** — SKN39 1차 프로젝트 1팀
+**우리 동네 교통안전, 검진 결과를 확인해보세요.**
+전국 229개 시군구 고령운전 교통안전 진단 & 면허·차량 통합 안내 서비스 — SKN39 1차 프로젝트 1팀
+
+[![시연 영상](https://img.youtube.com/vi/cprKSFWFlSw/hqdefault.jpg)](https://youtu.be/cprKSFWFlSw)
+
+[시연 영상 보기 (YouTube, 2분 58초)](https://youtu.be/cprKSFWFlSw) · 발표 자료 [`docs/발표자료/고령운전자_교통안전_v6.pptx`](docs/발표자료/고령운전자_교통안전_v6.pptx)
 
 
 ---
@@ -11,11 +16,13 @@
 
 | 이름 | 역할 | GitHub |
 |---|---|---|
-| 손민우 | PM · DB 설계 · steamlit 설계 · 검수 | [@pokemm33](https://github.com/pokemm33) |
-| 윤지수 | (예: 데이터 수집 · 크롤링) | [@0ir4mr3pu5](https://github.com/0ir4mr3pu5) |
-| 정환진 | (예: 전처리 · 분석) | [@zeronine714](https://github.com/zeronine714) |
-| 조현진 | (예: Streamlit 화면) | [@elviscabar](https://github.com/elviscabar) |
-| 조휘지 | (예: Streamlit 화면) | [@glanceme89-collab](https://github.com/glanceme89-collab) |
+| 손민우 | PM · DB 설계 · Streamlit 설계 · 검수 | [@pokemm33](https://github.com/pokemm33) |
+| 윤지수 | 데이터 수집 · 크롤링 | [@0ir4mr3pu5](https://github.com/0ir4mr3pu5) |
+| 정환진 | 데이터 전처리 · 분석 | [@zeronine714](https://github.com/zeronine714) |
+| 조현진 | Streamlit 화면 구현 | [@elviscabar](https://github.com/elviscabar) |
+| 조휘지 | Streamlit 화면 구현 | [@glanceme89-collab](https://github.com/glanceme89-collab) |
+
+작업 흐름: 기획 · DB 설계 → 수집 · 크롤링 → 전처리 · 분석 → 서비스 화면
 
 
 ---
@@ -24,7 +31,9 @@
 
 ### 프로젝트 명
 
-**SilverDrive Korea** — 우리 부모님 동네, 운전하기 안전할까요?
+**우리 동네 건강검진** — 건강검진처럼, 우리 동네의 고령운전 교통안전을 진단하고 결과에 맞는 처방(안전 정보)까지 안내합니다.
+
+> 우리 부모님이 사는 지역, 운전하기에 안전할까요?
 
 ### 프로젝트 소개
 
@@ -56,6 +65,19 @@
 2. 전국 평균과 비교해 지역을 **R1 복합 고위험 · R2 치명사고 주의 · R3 도심 다발형 · R4 상대 안정형**으로 진단합니다.
 3. 위험유형마다 먼저 챙길 **안전 단계(S1–S5)** 와 FAQ를 추천합니다.
 4. 수집 → 정제 → MySQL 저장 → 조회 전 과정을 코드로 재현할 수 있게 만들고, 매 단계 정합성을 자동으로 검사합니다.
+
+### 주요 기술
+
+| 구분 | 기술 · 패키지 | 프로젝트 내 역할 |
+|---|---|---|
+| DBMS | MySQL 8.4 | 관계형 데이터 저장 · 관리 |
+| 데이터 처리 | Python, pandas, NumPy | 전처리 · 분석 · 데이터 변환 |
+| DB 연동 | PyMySQL (없으면 mysql-connector-python) | Python과 MySQL 연결 |
+| SQL 분석 | JOIN, CTE, CASE, VIEW, ROW_NUMBER, LAG | 통계 통합 · 위험 판정 · 추천 |
+| 웹 수집 | Requests, BeautifulSoup4, Selenium | FAQ 웹페이지 수집 |
+| 지도 데이터 | GeoJSON, NumPy | 행정경계 매핑 · 좌표 처리 |
+| 한국어 검색 | MySQL FULLTEXT ngram | FAQ 전문 검색 |
+| 화면 구현 | Streamlit, Plotly | 통계 대시보드 · 시각화 |
 
 ---
 
@@ -127,6 +149,9 @@ MySQL에 실제로 만든 테이블입니다 (자료형 · 길이 · PK/FK/UK ·
 
 ### 고령운전 안전 대시보드 (홈 · ① 우리 지역 안전진단)
 
+- **홈** — 방문 목적별(보호자 · 지자체 · 고령 운전자) 바로가기, 2025년 위험유형 분포, 접었다 펴는 "한눈에 보는 6년" 요약
+- **사용 순서 안내** — 진단 화면 제목 옆에 ① 지역 확인 › ② 위험유형 판정 › ③ 맞춤 안내 (마우스를 올리면 설명)
+
 - **전국 현황 조회** — 선택 연도의 65세 이상 인구, 고령운전 사고, 1,000명당 사고, 치사율, 사망자, 65세 이상 면허 소지자 KPI
 - **연도별 추이 확인** — KPI마다 2020–2025 스파크라인과 전년 대비 증감, "사고는 고령 인구보다 빠르게 늘었습니다" 지수 차트
 - **지역별 현황 비교** — 전국 229개 시군구 지도를 위험유형 / 비율 지표 4종 / 건수 지표로 색칠, 지도 클릭 또는 검색으로 지역 선택
@@ -151,6 +176,7 @@ MySQL에 실제로 만든 테이블입니다 (자료형 · 길이 · PK/FK/UK ·
 - 정합성 검사 결과(CSV 모드 38개 · MySQL 모드 42개 항목), 지표 · 위험유형 규칙, 데이터 보정 내역, DB 구조
 
 사이드바: 방문 목적별 빠른 시작, **큰 글씨 모드**, 데이터 소스 상태(MySQL 연결 / CSV 모드).
+아이콘은 이모지 대신 선 아이콘(Material Symbols, Streamlit 내장)을 써서 어떤 PC에서도 같은 모양으로 보입니다.
 
 ---
 
@@ -200,6 +226,16 @@ python docs/build_docs.py         # ERD 이미지 · DB 설계서 PDF 다시 만
 
 ## 7. 수행 화면 캡처
 
+### 시연 영상
+
+[![시연 영상](https://img.youtube.com/vi/cprKSFWFlSw/hqdefault.jpg)](https://youtu.be/cprKSFWFlSw)
+
+- 전체 영상 (2분 58초): https://youtu.be/cprKSFWFlSw
+- [1:06](https://youtu.be/cprKSFWFlSw?t=66) 서울 강남구(R3 도심 다발형) vs 전남 나주시(R1 복합 고위험) 비교
+- [2:40](https://youtu.be/cprKSFWFlSw?t=160) 데이터 · 방법론 — 정합성 검사 화면 (영상은 CSV 모드로 촬영해 CSV 검사 38개가 보입니다)
+
+### 화면
+
 | 홈 | ① 우리 지역 안전진단 |
 |---|---|
 | ![홈](docs/images/screens/01_홈.png) | ![우리 지역 안전진단](docs/images/screens/02_우리지역_안전진단.png) |
@@ -218,7 +254,8 @@ SKN-1st-1Team/
 ├── .env.example           # 환경 설정 예시 (MySQL 접속 정보) → .env 로 복사
 ├── .gitignore             # Git에서 제외할 파일 (.env, 캐시 등)
 │
-├── docs/                  # 설계 문서
+├── docs/                  # 설계 문서 · 발표 자료
+│   ├── 발표자료/           #   발표 슬라이드 (pptx)
 │   ├── DB_설계서.pdf / .md #   논리·물리 ERD · 테이블 명세 · 뷰 · 쿼리 · 데이터 보정 · 데이터 흐름
 │   ├── DB_구축과정.md      #   DB를 만든 순서 · 판단 근거 · 단계별 검증 기록
 │   ├── erd/               #   ERD 원본 (Mermaid: 논리 · 물리)
@@ -273,6 +310,7 @@ SKN-1st-1Team/
 | 웹 스크래핑 코드 (BeautifulSoup · Selenium) | `faq/crawl_kotsa.py` · `faq/crawl_makers.py` |
 | Python ↔ MySQL 저장 · 조회 코드 | `common/load_mysql.py` · `common/repository.py` · `common/export_db.py` · `sql/` |
 | Streamlit 화면 코드 | `app.py` · `ui/` |
+| 발표 자료 · 시연 영상 | `docs/발표자료/고령운전자_교통안전_v6.pptx` · https://youtu.be/cprKSFWFlSw |
 
 ---
 
@@ -323,3 +361,4 @@ SKN-1st-1Team/
 - `main`에 직접 커밋 / 푸시하지 않습니다 — `feat/...` 브랜치 → Pull Request.
 - `data/원본/`, `data/정제완료/`는 읽기 전용입니다. 새 수집 결과는 `data/raw/`에 저장합니다.
 - 접속 정보는 `.env`에만 적습니다 (`.env`는 커밋되지 않음).
+- DB 이름 `silverdrive`와 환경변수 `SILVERDRIVE_*`는 초기 작업명(SilverDrive Korea)을 그대로 씁니다. 바꾸면 기존 `.env`·DB와 연결이 끊어집니다.

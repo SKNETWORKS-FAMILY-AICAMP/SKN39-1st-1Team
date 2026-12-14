@@ -139,7 +139,7 @@ def build_pdf(driver) -> Path:
             "displayHeaderFooter": True,
             "headerTemplate": "<div></div>",
             "footerTemplate": "<div style='font-size:8px;width:100%;text-align:center;color:#888'>"
-                              "SilverDrive Korea — DB 설계서 · <span class='pageNumber'></span> / "
+                              "우리 동네 건강검진 — DB 설계서 · <span class='pageNumber'></span> / "
                               "<span class='totalPages'></span></div>",
         })
     finally:

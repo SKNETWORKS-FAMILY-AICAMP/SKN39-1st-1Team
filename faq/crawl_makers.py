@@ -54,7 +54,7 @@ from common import paths  # noqa: E402
 
 FIELDS = ["faq_id", "company", "category_code", "category", "page_number", "question", "answer", "source_url",
           "collected_at"]
-USER_AGENT = "Mozilla/5.0 (compatible; SKN-SilverDrive-FAQ-Crawler/1.0; educational project)"
+USER_AGENT = "Mozilla/5.0 (compatible; SKN39-1Team-FAQ-Crawler/1.0; educational project)"
 
 HYUNDAI_URL = "https://www.hyundai.com/kr/ko/e/customer/center/faq"
 KIA_URL = "https://www.kia.com/kr/customer-service/center/faq"

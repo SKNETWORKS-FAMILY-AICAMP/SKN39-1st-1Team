@@ -52,6 +52,7 @@ RISK_TYPES: dict[str, dict[str, str]] = {
         "label": "복합 고위험",
         "axis": "사고 빈도↑ · 치사율↑",
         "icon": "⛔",
+        "mi": "dangerous",     # 화면용 Material Symbols (DB의 icon 값은 그대로 유지)
         "color": "#B42841",   # crimson
         "tint": "#FBE9EC",
         "ink": "#8E1B30",
@@ -62,6 +63,7 @@ RISK_TYPES: dict[str, dict[str, str]] = {
         "label": "치명사고 주의",
         "axis": "사고 빈도↓ · 치사율↑",
         "icon": "⚠️",
+        "mi": "warning",
         "color": "#E8A030",   # amber
         "tint": "#FDF3E1",
         "ink": "#8A5300",
@@ -72,6 +74,7 @@ RISK_TYPES: dict[str, dict[str, str]] = {
         "label": "도심 다발형",
         "axis": "사고 빈도↑ · 치사율↓",
         "icon": "🚦",
+        "mi": "traffic",
         "color": "#4A5FA8",   # slate blue
         "tint": "#E9ECF7",
         "ink": "#33467F",
@@ -82,6 +85,7 @@ RISK_TYPES: dict[str, dict[str, str]] = {
         "label": "상대 안정형",
         "axis": "사고 빈도↓ · 치사율↓",
         "icon": "✅",
+        "mi": "check_circle",
         "color": "#3AA68F",   # teal
         "tint": "#E3F3EF",
         "ink": "#1D6E5E",
@@ -99,30 +103,35 @@ STAGES: dict[str, dict[str, str]] = {
         "name": "고령면허 갱신·적성·치매검사",
         "short": "면허·적성검사",
         "icon": "🪪",
+        "mi": "badge",
         "desc": "만 65·75세 이상 적성검사 주기, 치매선별검사, 고령운전자 교통안전교육, 면허증 사진",
     },
     "S2": {
         "name": "긴급대처·경고등·안전운전",
         "short": "긴급·경고등",
         "icon": "🚨",
+        "mi": "e911_emergency",
         "desc": "긴급출동·견인, 계기판 경고등, 에어백, 빙판길 등 돌발상황 대처와 도로안전 제도",
     },
     "S3": {
         "name": "주행보조(ADAS)·내비·블랙박스",
         "short": "ADAS·내비·블랙박스",
         "icon": "🧭",
+        "mi": "explore",
         "desc": "내비게이션, 빌트인캠(블랙박스), 커넥티드 서비스 등 운전을 돕는 기능",
     },
     "S4": {
         "name": "정기검사·타이어·차량정비",
         "short": "정기검사·정비",
         "icon": "🔧",
+        "mi": "build",
         "desc": "자동차 정기·종합검사와 과태료, 타이어·배터리·소모품 정비, 리콜",
     },
     "S5": {
         "name": "면허 자진반납·차량 폐차/이전",
         "short": "자진반납·폐차",
         "icon": "🤝",
+        "mi": "handshake",
         "desc": "운전면허 자진반납 혜택·절차, 차량 폐차·말소·명의이전 등 운전 정리",
     },
 }
@@ -205,11 +214,11 @@ COMPARE_METRICS = [
 # 프리셋 (시도 약칭, 시군구명)
 # ─────────────────────────────────────────────────────────────────────────────
 COMPARE_PRESETS = [
-    {"label": "👨‍👩‍👧 서울 강남구 vs 경북 의성군", "hint": "자녀가 사는 도심 vs 부모님이 사는 농촌",
+    {"label": "서울 강남구 vs 경북 의성군", "mi": "family_restroom", "hint": "자녀가 사는 도심 vs 부모님이 사는 농촌",
      "a": ("서울", "강남구"), "b": ("경북", "의성군")},
-    {"label": "🏛️ 서울 강남구 vs 전남 나주시", "hint": "도심 다발형 vs 복합 고위험 벤치마크",
+    {"label": "서울 강남구 vs 전남 나주시", "mi": "account_balance", "hint": "도심 다발형 vs 복합 고위험 벤치마크",
      "a": ("서울", "강남구"), "b": ("전남", "나주시")},
-    {"label": "🌾 전남 곡성군 vs 전남 나주시", "hint": "같은 전남, 다른 위험 구조",
+    {"label": "전남 곡성군 vs 전남 나주시", "mi": "agriculture", "hint": "같은 전남, 다른 위험 구조",
      "a": ("전남", "곡성군"), "b": ("전남", "나주시")},
 ]
 GUARDIAN_REGION = ("경북", "의성군")

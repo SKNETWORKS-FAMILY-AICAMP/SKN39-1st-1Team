@@ -50,7 +50,7 @@ def render() -> None:
     ui.hero("면허·차량·반납 통합 Q&A",
             "도로교통공단 · 한국교통안전공단 · 자동차365(공공, BeautifulSoup 수집)와 현대자동차 · 기아(제조사, Selenium 수집)의 "
             f"FAQ <b>{len(f)}건</b>을 5단계 안전 대응 흐름으로 정리했습니다. 연락처·이메일은 모두 마스킹되어 있습니다.",
-            eyebrow="④ 💬 공공 + 제조사 FAQ")
+            eyebrow="④ 공공 + 제조사 FAQ", icon="forum")
 
     chip_k, chip_cb = ui.bind("faq_chip", None, [None] + list(QUICK_CHIPS))
     st_k, _ = ui.bind("faq_stages", [], STAGE_ORDER)
@@ -60,17 +60,17 @@ def render() -> None:
     core_k, _ = ui.bind("faq_core", True)
 
     with st.container(border=True, key="card_faq_filters"):
-        st.pills("🏷️ 상황별 빠른 태그", list(QUICK_CHIPS), key=chip_k, on_change=_sync_and_reset(chip_k, "faq_chip"),
+        st.pills(":material/sell: 상황별 빠른 태그", list(QUICK_CHIPS), key=chip_k, on_change=_sync_and_reset(chip_k, "faq_chip"),
                  help="자주 찾는 상황을 한 번에 — 다시 누르면 해제됩니다.")
-        st.pills("🧭 5단계 안전 대응", STAGE_ORDER, selection_mode="multi", key=st_k,
+        st.pills(":material/route: 5단계 안전 대응", STAGE_ORDER, selection_mode="multi", key=st_k,
                  on_change=_sync_and_reset(st_k, "faq_stages"),
-                 format_func=lambda s: f"{STAGES[s]['icon']} {s} {STAGES[s]['short']}")
+                 format_func=lambda s: f":material/{STAGES[s]['mi']}: {s} {STAGES[s]['short']}")
         c1, c2, c3 = st.columns([1.3, 1.25, 1.2], vertical_alignment="bottom")
         with c1:
-            st.text_input("🔎 키워드 검색", key=q_k, on_change=_sync_and_reset(q_k, "faq_query"),
+            st.text_input(":material/search: 키워드 검색", key=q_k, on_change=_sync_and_reset(q_k, "faq_query"),
                           placeholder="예: 치매, 반납 혜택, 타이어, 블랙박스", help="여러 단어는 띄어쓰기 — 모두 포함된 글만 보여줍니다.")
         with c2:
-            st.multiselect("🏢 기관", ORG_ORDER, key=org_k, on_change=_sync_and_reset(org_k, "faq_orgs"),
+            st.multiselect(":material/apartment: 기관", ORG_ORDER, key=org_k, on_change=_sync_and_reset(org_k, "faq_orgs"),
                            placeholder="전체 기관")
         with c3:
             st.segmented_control("수집 방식", list(CRAWL_OPTIONS), format_func=CRAWL_OPTIONS.get, key=cr_k,
@@ -98,7 +98,7 @@ def render() -> None:
     with s2, st.container(border=True, key="card_faq_stage"):
         st.html('<div class="sd-smallnote" style="font-weight:700;color:#1B2430">단계별 건수</div>')
         vc = d["stage_code"].value_counts()
-        st.plotly_chart(charts.simple_hbars([f"{STAGES[s]['icon']} {s} {STAGES[s]['short']}" for s in STAGE_ORDER],
+        st.plotly_chart(charts.simple_hbars([f"{s} {STAGES[s]['short']}" for s in STAGE_ORDER],
                                             [int(vc.get(s, 0)) for s in STAGE_ORDER], height=190),
                         width="stretch", theme=None, config={"displayModeBar": False}, key="faq_stage_chart")
     with s3, st.container(border=True, key="card_faq_org"):
@@ -117,7 +117,7 @@ def render() -> None:
             found.update(m.group(0) for m in pat.finditer(text))
         terms += sorted(found, key=len, reverse=True)
     if d.empty:
-        st.info("조건에 맞는 Q&A가 없어요. 태그나 키워드를 줄이거나 ‘핵심 Q&A만 보기’를 꺼 보세요.", icon="🔍")
+        st.info("조건에 맞는 Q&A가 없어요. 태그나 키워드를 줄이거나 ‘핵심 Q&A만 보기’를 꺼 보세요.", icon=":material/search_off:")
         return
     pages = max(1, math.ceil(len(d) / PAGE_SIZE))
     page = min(max(int(ui.ctx("faq_page", 1) or 1), 1), pages)
@@ -127,7 +127,7 @@ def render() -> None:
         active = []
         if chip:
             active.append(chip)
-        active += [f"{STAGES[s]['icon']} {s}" for s in stages]
+        active += [f"{s} {STAGES[s]['short']}" for s in stages]
         active += orgs
         if crawl != "all":
             active.append(CRAWL_OPTIONS[crawl])
@@ -143,7 +143,7 @@ def render() -> None:
         if row["stage_code"] != current_stage:
             current_stage = row["stage_code"]
             s = STAGES[current_stage]
-            st.html(f'<div style="margin:12px 0 4px 0;font-weight:750;color:#1F3A5F">{s["icon"]} {current_stage} · '
+            st.html(f'<div style="margin:12px 0 4px 0;font-weight:750;color:#1F3A5F">{ui.mi(s["mi"])} {current_stage} · '
                     f'{ui.esc(s["name"])} <span class="sd-smallnote" style="font-weight:500">— {ui.esc(s["desc"])}</span></div>')
         ui.faq_card(row, terms=terms, key=f"faq_{row['faq_id']}")
     st.space("small")

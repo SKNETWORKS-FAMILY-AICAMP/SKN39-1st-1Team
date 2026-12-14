@@ -135,12 +135,35 @@ _BASE_CSS = """
 [data-testid="stExpander"] summary p{font-weight:600;}
 [data-testid="stPlotlyChart"]{background:transparent;}
 
+/* 아이콘 (노션풍 선 아이콘 — Streamlit 내장 Material Symbols Rounded) */
+.sd-mi{font-family:'Material Symbols Rounded'; font-weight:normal; font-style:normal; font-size:1.15em; line-height:1;
+  display:inline-block; vertical-align:-0.18em; letter-spacing:normal; text-transform:none; white-space:nowrap;
+  word-wrap:normal; direction:ltr; -webkit-font-feature-settings:'liga'; font-feature-settings:'liga';
+  -webkit-font-smoothing:antialiased; font-variation-settings:'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;}
+
+/* 비교 화면 A·B 색 표시 (라벨·버튼의 circle 아이콘을 채워서 계열색으로) */
+.st-key-cmp_sel_a [data-testid="stWidgetLabel"] span[role="img"], .st-key-cmp_da [data-testid="stIconMaterial"]{color:var(--sd-a); font-variation-settings:'FILL' 1 !important;}
+.st-key-cmp_sel_b [data-testid="stWidgetLabel"] span[role="img"], .st-key-cmp_db [data-testid="stIconMaterial"]{color:var(--sd-b); font-variation-settings:'FILL' 1 !important;}
+
 /* 페이지 머리말 */
 .sd-hero{padding:6px 0 4px 0;}
 .sd-eyebrow{display:inline-flex; align-items:center; gap:8px; font-size:0.8rem; font-weight:700; color:var(--sd-navy);
   background:#E7EDF6; border-radius:999px; padding:4px 12px; letter-spacing:0.01em;}
+.sd-eyebrow.sd-brand{font-size:0.86rem; padding:6px 16px 6px 12px; gap:9px;}
+.sd-eyebrow.sd-brand .sd-mi{font-size:1.45rem;}
+.sd-eyebrow.sd-brand .sd-brand-name{font-size:1.18rem; font-weight:800; letter-spacing:-0.01em; color:var(--sd-navy);}
+.sd-eyebrow.sd-brand .sd-brand-sub{font-weight:600; color:var(--sd-ink2);}
 .sd-hero h1{font-size:2.05rem; line-height:1.25; font-weight:800; color:var(--sd-ink); margin:12px 0 6px 0; padding:0;}
 .sd-hero p{font-size:1.02rem; color:var(--sd-ink2); margin:0; line-height:1.6;}
+.sd-hero-row{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 18px; margin:12px 0 6px 0;}
+.sd-hero-row h1{margin:0;}
+.sd-howto{display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:0.8rem; color:var(--sd-ink2);}
+.sd-howto .sd-hs{display:inline-flex; align-items:center; gap:5px; background:#FFFFFF; border:1px solid var(--sd-hair);
+  border-radius:999px; padding:3px 10px 3px 6px; cursor:help; white-space:nowrap;}
+.sd-howto .sd-hs b{color:var(--sd-navy); font-weight:750;}
+.sd-howto .sd-hn{display:inline-flex; align-items:center; justify-content:center; width:17px; height:17px; border-radius:50%;
+  background:var(--sd-navy); color:#FFFFFF; font-size:0.68rem; font-weight:800;}
+.sd-howto .sd-ha{color:var(--sd-ink3);}
 .sd-section{display:flex; align-items:baseline; gap:10px; margin:6px 0 2px 0;}
 .sd-section .sd-step{font-size:0.75rem; font-weight:800; color:#FFFFFF; background:var(--sd-navy); border-radius:6px; padding:2px 8px; letter-spacing:0.03em;}
 .sd-section h3{font-size:1.22rem; font-weight:750; margin:0; padding:0; color:var(--sd-ink);}
@@ -261,10 +284,35 @@ def inject_css(big_text: bool = False) -> None:
 # ─────────────────────────────────────────────────────────────────────────────
 # 머리말 · 섹션
 # ─────────────────────────────────────────────────────────────────────────────
-def hero(title: str, subtitle: str = "", eyebrow: str = "") -> None:
-    eb = f'<span class="sd-eyebrow">{esc(eyebrow)}</span>' if eyebrow else ""
+def mi(name: str, color: str | None = None, size: str | None = None) -> str:
+    """Material Symbols(노션풍 선 아이콘) 한 글자. st.html 안에서 쓴다 — 위젯 라벨에는 ':material/이름:' 문법."""
+    style = ";".join(x for x in (f"color:{color}" if color else "", f"font-size:{size}" if size else "") if x)
+    attr = f' style="{style}"' if style else ""
+    return f'<span class="sd-mi" aria-hidden="true"{attr}>{name}</span>'
+
+
+def hero(title: str, subtitle: str = "", eyebrow: str = "", icon: str = "", aside: str = "", brand: str = "") -> None:
+    """페이지 머리말. icon=eyebrow 앞 Material 아이콘 이름, aside=제목 오른쪽에 붙일 작은 HTML,
+    brand=프로젝트 이름 (홈에서만 — eyebrow보다 크게 보여 준다)."""
+    if brand:
+        sub_eb = f'<span class="sd-brand-sub">{esc(eyebrow)}</span>' if eyebrow else ""
+        eb = (f'<span class="sd-eyebrow sd-brand">{mi(icon) if icon else ""}'
+              f'<span class="sd-brand-name">{esc(brand)}</span>{sub_eb}</span>')
+    else:
+        eb = f'<span class="sd-eyebrow">{mi(icon) if icon else ""}{esc(eyebrow)}</span>' if eyebrow else ""
     sub = f"<p>{subtitle}</p>" if subtitle else ""
-    st.html(f'<div class="sd-hero">{eb}<h1>{esc(title)}</h1>{sub}</div>')
+    head = (f'<div class="sd-hero-row"><h1>{esc(title)}</h1>{aside}</div>' if aside else f"<h1>{esc(title)}</h1>")
+    st.html(f'<div class="sd-hero">{eb}{head}{sub}</div>')
+
+
+def howto_steps(steps: list[tuple[str, str, str]]) -> str:
+    """제목 옆 한 줄 사용 순서. steps = [(아이콘, 짧은 이름, 마우스를 올리면 보이는 설명)]."""
+    parts = []
+    for i, (icon, name, tip) in enumerate(steps, 1):
+        if i > 1:
+            parts.append('<span class="sd-ha">›</span>')
+        parts.append(f'<span class="sd-hs" title="{esc(tip)}"><span class="sd-hn">{i}</span>{mi(icon)}<b>{esc(name)}</b></span>')
+    return f'<div class="sd-howto" aria-label="이렇게 활용하세요">{"".join(parts)}</div>'
 
 
 def section(title: str, desc: str = "", step: str = "") -> None:
@@ -281,14 +329,14 @@ def risk_badge(code: str, large: bool = False, with_axis: bool = False) -> str:
     axis = f'<span style="font-weight:600;opacity:.85">· {esc(r["axis"])}</span>' if with_axis else ""
     return (f'<span class="sd-badge{" sd-lg" if large else ""}" style="background:{r["tint"]};color:{r["ink"]};'
             f'border-color:{r["color"]}55"><span class="sd-dot" style="background:{r["color"]}"></span>'
-            f'{r["icon"]} {esc(r["label"])}{axis}</span>')
+            f'{mi(r["mi"])} {esc(r["label"])}{axis}</span>')
 
 
 def stage_badge(code: str) -> str:
     s = STAGES.get(code)
     if not s:
         return ""
-    return f'<span class="sd-chip" style="background:#E7EDF6;color:{NAVY}">{s["icon"]} {code} · {esc(s["short"])}</span>'
+    return f'<span class="sd-chip" style="background:#E7EDF6;color:{NAVY}">{mi(s["mi"])} {code} · {esc(s["short"])}</span>'
 
 
 def chip(text: str, kind: str = "") -> str:
@@ -312,7 +360,7 @@ def risk_legend(counts: dict[str, int] | None = None, codes: Iterable[str] | Non
         r = RISK_TYPES[code]
         n = f' <span class="sd-n">{counts.get(code, 0)}곳</span>' if counts is not None else ""
         items.append(f'<span class="sd-li"><span class="sd-sw" style="background:{r["color"]}"></span>'
-                     f'{r["icon"]} {esc(r["label"])}{n}</span>')
+                     f'{mi(r["mi"])} {esc(r["label"])}{n}</span>')
     return f'<div class="sd-legend">{"".join(items)}</div>'
 
 
@@ -325,7 +373,7 @@ def risk_tiles(counts: dict[str, int], prev: dict[str, int] | None = None, total
             dv = n - prev.get(code, 0)
             d = f" · 전년 대비 {'+' if dv > 0 else ''}{dv}곳" if dv else " · 전년과 같음"
         out.append(f'<div class="sd-risk-tile"><div class="sd-bar" style="background:{r["color"]}"></div>'
-                   f'<div class="t1" style="color:{r["ink"]}">{r["icon"]} {esc(r["label"])}</div>'
+                   f'<div class="t1" style="color:{r["ink"]}">{mi(r["mi"])} {esc(r["label"])}</div>'
                    f'<div class="t2">{n}<small>곳 · {n / total * 100:.0f}%</small></div>'
                    f'<div class="t3">{esc(r["axis"])}{d}</div></div>')
     return f'<div class="sd-risk-tiles">{"".join(out)}</div>'
@@ -379,11 +427,11 @@ def faq_body_html(row: Any, terms: list[str] | None = None, show_stage: bool = T
     terms = terms or []
     ans = esc(row["answer_masked"])
     ans = _highlight(ans, terms)
-    ans = _MASK_RE.sub(lambda m: f'<span class="sd-mask">🔒 {m.group(1)} 마스킹</span>', ans)
+    ans = _MASK_RE.sub(lambda m: f'<span class="sd-mask">{mi("lock")} {m.group(1)} 마스킹</span>', ans)
     meta = []
     if show_stage:
         meta.append(stage_badge(row["stage_code"]))
-    meta.append(chip(f"🏢 {row['company']}"))
+    meta.append(f'<span class="sd-chip">{mi("apartment")} {esc(row["company"])}</span>')
     meta.append(chip("공공 · BS4" if row["crawl_type"] == "BS4" else "제조사 · Selenium"))
     if row.get("category"):
         meta.append(chip(f"분류 · {row['category']}"))
@@ -398,7 +446,7 @@ def faq_body_html(row: Any, terms: list[str] | None = None, show_stage: bool = T
 
 def faq_card(row: Any, terms: list[str] | None = None, expanded: bool = False, key: str | None = None,
              show_stage: bool = True) -> None:
-    icon = STAGES.get(row["stage_code"], {}).get("icon", "💬")
+    icon = f':material/{STAGES.get(row["stage_code"], {}).get("mi", "forum")}:'
     label = md_escape(row["question"])
     with st.expander(label, expanded=expanded, icon=icon, key=key):
         st.html(faq_body_html(row, terms, show_stage))
@@ -415,7 +463,7 @@ def source_note(text: str) -> None:
     st.html(f'<div class="sd-source">{text}</div>')
 
 
-def plotly_config(filename: str = "silverdrive_chart") -> dict:
+def plotly_config(filename: str = "우리동네건강검진_chart") -> dict:
     return {
         "displaylogo": False,
         "responsive": True,

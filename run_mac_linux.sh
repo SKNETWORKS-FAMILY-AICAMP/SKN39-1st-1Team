@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SilverDrive Korea 실행 스크립트 (macOS / Linux)
+# 우리 동네 건강검진 실행 스크립트 (macOS / Linux)
 set -e
 cd "$(dirname "$0")"
 if [ ! -x ".venv/bin/python" ]; then

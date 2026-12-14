@@ -40,7 +40,7 @@ from common import paths  # noqa: E402
 SITE = "https://main.kotsa.or.kr"
 BASE_URL = f"{SITE}/portal/bbs/faq_list.do"
 MENU_CODE = "04010100"
-USER_AGENT = "Mozilla/5.0 (compatible; SKN-SilverDrive-FAQ-Crawler/1.0; educational project)"
+USER_AGENT = "Mozilla/5.0 (compatible; SKN39-1Team-FAQ-Crawler/1.0; educational project)"
 CATEGORIES = {"C01": "검사", "C05": "도로안전", "C09": "안전연구", "C10": "첨단검사"}
 FIELDS = ["faq_id", "company", "category_code", "category", "page_number", "question", "answer", "source_url",
           "collected_at"]

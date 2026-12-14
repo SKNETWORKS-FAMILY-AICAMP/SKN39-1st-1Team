@@ -132,7 +132,7 @@ def check_seeds(cur, tables: dict) -> list[str]:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="SilverDrive Korea MySQL 적재")
+    ap = argparse.ArgumentParser(description="우리 동네 건강검진 MySQL 적재")
     ap.add_argument("--host"), ap.add_argument("--port", type=int), ap.add_argument("--user")
     ap.add_argument("--password"), ap.add_argument("--database")
     ap.add_argument("--ask-password", action="store_true", help="비밀번호를 터미널에서 입력")

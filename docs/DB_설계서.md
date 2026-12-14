@@ -1,4 +1,4 @@
-# SilverDrive Korea — DB 설계서
+# 우리 동네 건강검진 — DB 설계서
 
 MySQL 8.0 이상 (로컬 검증 8.4) / InnoDB / `utf8mb4_0900_ai_ci`. DDL은 `sql/01_schema.sql`(테이블 10개 + 기준 데이터 시드), `sql/02_view.sql`(뷰 1개),
 앱이 실행하는 쿼리는 `sql/03_app_queries.sql`에 있습니다. 적재는 `python -m common.load_mysql` 한 번으로 끝납니다.
@@ -38,7 +38,7 @@ ERD는 두 단계로 나눠 그렸습니다.
 ERDCloud로 그린 발표용 물리 ERD입니다 ([ERDCloud에서 보기](https://www.erdcloud.com/d/gqaojegqfftbze4HQ)).
 색상: 파랑 = 기준 테이블 · 초록 = 연도별 통계 · 주황 = 연결 테이블 · 노랑 = FAQ · 보라 = 위험유형 기준표(`risk_types`).
 
-![SilverDrive Korea 물리 ERD (ERDCloud)](images/ERD_ERDCloud.png)
+![우리 동네 건강검진 물리 ERD (ERDCloud)](images/ERD_ERDCloud.png)
 
 ![물리 ERD (Mermaid) — MySQL information_schema 의 실제 자료형·길이·NOT NULL, sql/01_schema.sql 10개 테이블과 1:1](images/ERD_물리.png)
 

@@ -15,37 +15,37 @@ digraph G {
   edge  [color="#8A94A3", arrowsize=0.7];
   sido [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white" color="#C5CCD5">
     <tr><td bgcolor="#1F3A5F"><font color="white"><b>sido_master</b> (17)</font></td></tr>
-    <tr><td align="left">🔑 sido_code · sido_name · sido_type</td></tr></table>>];
+    <tr><td align="left"><b>PK</b> sido_code · sido_name · sido_type</td></tr></table>>];
   sgg [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white" color="#C5CCD5">
     <tr><td bgcolor="#1F3A5F"><font color="white"><b>sigungu_master</b> (229)</font></td></tr>
-    <tr><td align="left">🔑 region_code · sido_code(FK) · geojson_key</td></tr></table>>];
+    <tr><td align="left"><b>PK</b> region_code · sido_code(FK) · geojson_key</td></tr></table>>];
   pop [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white" color="#C5CCD5">
     <tr><td bgcolor="#2B4C78"><font color="white"><b>district_pop_vehicle</b> (1,374)</font></td></tr>
-    <tr><td align="left">🔑 region_code + year · pop65 · total_vehicles</td></tr></table>>];
+    <tr><td align="left"><b>PK</b> region_code + year · pop65 · total_vehicles</td></tr></table>>];
   acc [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white" color="#C5CCD5">
     <tr><td bgcolor="#2B4C78"><font color="white"><b>district_accidents</b> (1,374)</font></td></tr>
-    <tr><td align="left">🔑 region_code + year · all/elderly accidents · deaths · injuries</td></tr></table>>];
+    <tr><td align="left"><b>PK</b> region_code + year · all/elderly accidents · deaths · injuries</td></tr></table>>];
   lic [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white" color="#C5CCD5">
     <tr><td bgcolor="#2B4C78"><font color="white"><b>sido_elderly_license</b> (102)</font></td></tr>
-    <tr><td align="left">🔑 sido_code + year · license65 · license75</td></tr></table>>];
+    <tr><td align="left"><b>PK</b> sido_code + year · license65 · license75</td></tr></table>>];
   own [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white" color="#C5CCD5">
     <tr><td bgcolor="#2B4C78"><font color="white"><b>sido_owner_age_reg</b> (102)</font></td></tr>
-    <tr><td align="left">🔑 sido_code + year · 60대~90세+ 등록대수</td></tr></table>>];
+    <tr><td align="left"><b>PK</b> sido_code + year · 60대~90세+ 등록대수</td></tr></table>>];
   view [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#FDF3E1" color="#E8A030">
     <tr><td bgcolor="#E8A030"><b>VIEW v_district_safety</b> (1,374)</td></tr>
     <tr><td align="left">4대 지표 · 전국 평균 · risk_type_code (R1~R4) · risk_label</td></tr></table>>];
   rt [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white" color="#C5CCD5">
     <tr><td bgcolor="#12715F"><font color="white"><b>risk_types</b> (4)</font></td></tr>
-    <tr><td align="left">🔑 risk_type_code (R1~R4) · 이름 · 아이콘 · 색</td></tr></table>>];
+    <tr><td align="left"><b>PK</b> risk_type_code (R1~R4) · 이름 · 아이콘 · 색</td></tr></table>>];
   rsm [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white" color="#C5CCD5">
     <tr><td bgcolor="#12715F"><font color="white"><b>risk_stage_map</b> (8)</font></td></tr>
-    <tr><td align="left">🔑 risk_type_code + stage_code · priority</td></tr></table>>];
+    <tr><td align="left"><b>PK</b> risk_type_code + stage_code · priority</td></tr></table>>];
   stg [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white" color="#C5CCD5">
     <tr><td bgcolor="#12715F"><font color="white"><b>faq_stages</b> (5)</font></td></tr>
-    <tr><td align="left">🔑 stage_code (S1~S5)</td></tr></table>>];
+    <tr><td align="left"><b>PK</b> stage_code (S1~S5)</td></tr></table>>];
   faq [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white" color="#C5CCD5">
     <tr><td bgcolor="#12715F"><font color="white"><b>faq_items</b> (245)</font></td></tr>
-    <tr><td align="left">🔑 faq_id · stage_code(FK) · answer_masked · FULLTEXT</td></tr></table>>];
+    <tr><td align="left"><b>PK</b> faq_id · stage_code(FK) · answer_masked · FULLTEXT</td></tr></table>>];
   sido -> sgg; sgg -> pop; sgg -> acc; sido -> lic; sido -> own;
   pop -> view [style=dashed, label=" JOIN", fontsize=9, fontcolor="#5B6B7F"];
   acc -> view [style=dashed]; sgg -> view [style=dashed];
@@ -59,7 +59,7 @@ digraph G {
 def render() -> None:
     ui.hero("데이터 · 방법론",
             "모든 숫자가 어디서 왔고 어떻게 계산됐는지, 그리고 앱이 실행될 때마다 자동으로 확인하는 정합성 검사 결과입니다.",
-            eyebrow="🔍 투명성")
+            eyebrow="투명성", icon="manage_search")
     info = store.source_info()
     rep = store.integrity_report()
     checks = pd.DataFrame(rep["checks"])
@@ -74,11 +74,12 @@ def render() -> None:
     c3.metric("검사 소요", f"{rep['sec']:.2f}초", border=True, help="앱 시작 시 1회 실행 후 캐시")
     c4.metric("분석 단위", "229 × 6", border=True, delta="시군구 × 연도 = 1,374행", delta_color="off", delta_arrow="off")
 
-    tabs = st.tabs(["✅ 정합성 검사", "🧮 지표·위험유형", "🛠️ 데이터 보정", "🗄️ DB 구조 (MySQL)", "📝 명세서와 다른 점"])
+    tabs = st.tabs([":material/fact_check: 정합성 검사", ":material/calculate: 지표·위험유형", ":material/handyman: 데이터 보정",
+                    ":material/database: DB 구조 (MySQL)", ":material/edit_note: 명세서와 다른 점"])
     with tabs[0]:
         st.caption("앱 실행 시 common/integrity.py가 자동으로 확인합니다. SQL ↔ CSV 항목은 sql/02_view.sql · 03_app_queries.sql을 "
                    "메모리 DB에서 실제로 실행해 pandas 계산과 1:1로 대조한 결과입니다.")
-        show = checks.assign(결과=checks["ok"].map({True: "✅ 통과", False: "❌ 확인"}))[
+        show = checks.assign(결과=checks["ok"].map({True: "통과", False: "확인 필요"}))[
             ["결과", "group", "name", "expected", "actual", "note"]].rename(
             columns={"group": "구분", "name": "검사 항목", "expected": "기대값", "actual": "실제값", "note": "비고"})
         st.dataframe(show, hide_index=True, width="stretch", height=min(42 + 35 * len(show), 1300),
@@ -109,9 +110,9 @@ def render() -> None:
             rows = []
             for code, rt in RISK_TYPES.items():
                 prios = sorted([(p, s) for rc, s, p in RISK_STAGE_MAP if rc == code])
-                rows.append({"유형": f"{rt['icon']} {rt['label']}", "조건": rt["axis"],
-                             "1순위 안내": f"{STAGES[prios[0][1]]['icon']} {STAGES[prios[0][1]]['short']}",
-                             "2순위 안내": f"{STAGES[prios[1][1]]['icon']} {STAGES[prios[1][1]]['short']}"})
+                rows.append({"유형": rt["label"], "조건": rt["axis"],
+                             "1순위 안내": STAGES[prios[0][1]]["short"],
+                             "2순위 안내": STAGES[prios[1][1]]["short"]})
             st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
             st.markdown("""
 - 빈도↑ = 1,000명당 사고 ≥ 전국 평균, 치사율↑ = 치사율 ≥ 전국 평균

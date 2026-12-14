@@ -42,29 +42,29 @@ def render() -> None:
 
     ui.hero("두 지역 안전 비교",
             "자녀가 사는 도시와 부모님이 사는 고향, 또는 우리 지자체와 벤치마크 지역을 나란히 놓고 "
-            "<b>6대 지표 · 6개년 추이 · 시도 면허/차량 맥락</b>을 비교합니다.", eyebrow="② ⚖️ A vs B")
+            "<b>6대 지표 · 6개년 추이 · 시도 면허/차량 맥락</b>을 비교합니다.", eyebrow="② A vs B", icon="balance")
 
     # ── 프리셋 ──────────────────────────────────────────────────────────────
     with st.container(horizontal=True, gap="small", key="cmp_presets"):
         st.html('<div class="sd-smallnote" style="padding-top:8px;font-weight:700">추천 비교</div>', width="content")
         for i, p in enumerate(COMPARE_PRESETS):
-            st.button(p["label"], on_click=_apply_preset, args=(i,), key=f"preset_{i}", help=p["hint"])
+            st.button(p["label"], icon=f":material/{p['mi']}:", on_click=_apply_preset, args=(i,), key=f"preset_{i}", help=p["hint"])
 
     ak, acb = ui.bind("cmp_a", store.find_region(*COMPARE_PRESETS[0]["a"]), codes)
     bk, bcb = ui.bind("cmp_b", store.find_region(*COMPARE_PRESETS[0]["b"]), codes)
     yk, ycb = ui.bind("cmp_year", LATEST_YEAR, YEARS)
     c1, c2, c3, c4 = st.columns([1, 0.14, 1, 0.55], vertical_alignment="bottom")
-    with c1:
-        st.selectbox("🔵 지역 A", codes, format_func=lambda c: names[c], key=ak, on_change=acb)
+    with c1, st.container(key="cmp_sel_a"):
+        st.selectbox(":material/circle: 지역 A", codes, format_func=lambda c: names[c], key=ak, on_change=acb)
     with c2:
-        st.button("⇄", on_click=_swap, help="A와 B 바꾸기", key="cmp_swap", width="stretch")
-    with c3:
-        st.selectbox("🟠 지역 B", codes, format_func=lambda c: names[c], key=bk, on_change=bcb)
+        st.button("", icon=":material/swap_horiz:", on_click=_swap, help="A와 B 바꾸기", key="cmp_swap", width="stretch")
+    with c3, st.container(key="cmp_sel_b"):
+        st.selectbox(":material/circle: 지역 B", codes, format_func=lambda c: names[c], key=bk, on_change=bcb)
     with c4:
-        st.selectbox("📅 기준 연도", YEARS, key=yk, on_change=ycb, format_func=lambda y: f"{y}년")
+        st.selectbox(":material/calendar_month: 기준 연도", YEARS, key=yk, on_change=ycb, format_func=lambda y: f"{y}년")
     a_code, b_code, year = ui.ctx("cmp_a"), ui.ctx("cmp_b"), int(ui.ctx("cmp_year"))
     if a_code == b_code:
-        st.info("A와 B에 같은 지역이 선택되어 있어요. 다른 지역을 골라 주세요.", icon="ℹ️")
+        st.info("A와 B에 같은 지역이 선택되어 있어요. 다른 지역을 골라 주세요.", icon=":material/info:")
 
     snap = store.snapshot(year)
     a = snap[snap["region_code"] == a_code].iloc[0]
@@ -81,9 +81,9 @@ def render() -> None:
         st.html(ui.insight_list(insights.compare_summary(a, b, na, nb)))
         b1, b2 = st.columns(2)
         with b1:
-            st.button(f"🔵 {a['sigungu_name']} 진단", on_click=_goto_diagnose, args=(a_code,), width="stretch", key="cmp_da")
+            st.button(f"{a['sigungu_name']} 진단", icon=":material/circle:", on_click=_goto_diagnose, args=(a_code,), width="stretch", key="cmp_da")
         with b2:
-            st.button(f"🟠 {b['sigungu_name']} 진단", on_click=_goto_diagnose, args=(b_code,), width="stretch", key="cmp_db")
+            st.button(f"{b['sigungu_name']} 진단", icon=":material/circle:", on_click=_goto_diagnose, args=(b_code,), width="stretch", key="cmp_db")
     with right, st.container(border=True, key="card_cmp_metrics"):
         ui.section("6대 지표 비교", "지표마다 단위가 달라 칸을 나눠 그렸습니다 · 점선 = 전국 평균")
         nat = store.national().set_index("year").loc[year]
@@ -91,7 +91,7 @@ def render() -> None:
                    "elderly_acc_share": float(nat["elderly_acc_share"]),
                    "pop65": float(snap["pop65"].mean()), "total_vehicles": float(snap["total_vehicles"].mean()),
                    "elderly_accidents": float(snap["elderly_accidents"].mean())}
-        tab1, tab2 = st.tabs(["📊 지표별 막대", "🕸️ 레이더 (전국 백분위)"])
+        tab1, tab2 = st.tabs([":material/bar_chart: 지표별 막대", ":material/radar: 레이더 (전국 백분위)"])
         with tab1:
             st.plotly_chart(charts.compare_panels(a, b, a["sigungu_name"], b["sigungu_name"], COMPARE_METRICS, nat_map),
                             width="stretch", theme=None, config=ui.plotly_config("compare_metrics"), key="cmp_panels")
@@ -158,7 +158,7 @@ def render() -> None:
                 share80.append(f"{label} {float(r_['reg_80s'] + r_['reg_90plus']) / tot * 100:.1f}%")
             st.caption("80세 이상 합계 (80대 + 90세 이상) — " + " · ".join(share80) + "")
 
-    with st.expander("📋 비교표로 보기"):
+    with st.expander("비교표로 보기", icon=":material/table_view:"):
         metrics = COMPARE_METRICS + ["elderly_deaths", "acc_per_10k_cars"]
         data = {"지역": [f"A · {na}", f"B · {nb}"]}
         for metric in metrics:

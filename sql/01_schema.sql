@@ -1,5 +1,5 @@
 -- ============================================================================
--- SilverDrive Korea · MySQL 8.0+ 스키마 (10 tables) + 기준 데이터 시드
+-- 우리 동네 건강검진 · MySQL 8.0+ 스키마 (10 tables) + 기준 데이터 시드
 --   적재:  python -m common.load_mysql   (01_schema → 데이터 적재 → 02_view → 검산)
 --   초기화: python -m common.load_mysql --reset   (sql/00_reset.sql 로 10개 테이블·뷰를 지운 뒤 다시 생성)
 --   설계 원칙

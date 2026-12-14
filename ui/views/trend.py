@@ -36,7 +36,7 @@ def render() -> None:
 
     ui.hero("6개년 위험 변화 & 경보",
             "사고 빈도(가로)와 치사율(세로)로 229개 시군구를 4개 위험유형에 배치하고, 2020→2025년 이동 궤적과 "
-            "<b>위험이 빠르게 커진 지역</b>을 찾아냅니다.", eyebrow="③ 📈 추이 · 경보")
+            "<b>위험이 빠르게 커진 지역</b>을 찾아냅니다.", eyebrow="③ 추이 · 경보", icon="trending_up")
 
     mk, mcb = ui.bind("tr_min", True)
     with st.container(border=True, key="card_tr_insight"):
@@ -116,13 +116,13 @@ def render() -> None:
                              required=True, width="stretch")
         start, end, metric = int(ui.ctx("tr_start")), int(ui.ctx("tr_end")), ui.ctx("tr_metric")
         if start >= end:
-            st.warning("시작 연도는 종료 연도보다 앞서야 합니다.", icon="⚠️")
+            st.warning("시작 연도는 종료 연도보다 앞서야 합니다.", icon=":material/warning:")
         else:
             changes = store.changes(start, end)
             top = analytics.surge_top(changes, metric, min_acc if min_acc else 1, 10)
             st.plotly_chart(charts.surge_bars(top, metric, start, end, height=400), width="stretch", theme=None,
                             config=ui.plotly_config("surge_top10"), key="tr_surge")
-            st.caption("막대 옆 아이콘 = 종료 연도 위험유형 · 괄호 = 시작 → 종료 값")
+            st.caption("지역명 앞 ● 색 = 종료 연도 위험유형 · 괄호 = 시작 → 종료 값")
 
     # ── 위험유형 악화 지역 ─────────────────────────────────────────────
     st.space("small")
@@ -137,8 +137,8 @@ def render() -> None:
         st.session_state["_tr_table_codes"] = tr["region_code"].tolist()
         df = pd.DataFrame({
             "지역": tr["display_name"],
-            f"{s0}년 유형": tr["prev_risk"].map(lambda c: f"{RISK_TYPES[c]['icon']} {RISK_TYPES[c]['label']}"),
-            f"{s1}년 유형": tr["risk_type_code"].map(lambda c: f"{RISK_TYPES[c]['icon']} {RISK_TYPES[c]['label']}"),
+            f"{s0}년 유형": tr["prev_risk"].map(lambda c: RISK_TYPES[c]["label"]),
+            f"{s1}년 유형": tr["risk_type_code"].map(lambda c: RISK_TYPES[c]["label"]),
             "1,000명당 사고 변화": tr["delta_acc_per_1k"],
             "치사율 변화(%p)": tr["delta_fatality"],
             f"{s1}년 사고(건)": tr["elderly_accidents"],
@@ -150,7 +150,7 @@ def render() -> None:
                                     f"{s1}년 사고(건)": st.column_config.NumberColumn(format="localized")})
         pick = ui.ctx("tr_pick")
         if pick in st.session_state["_tr_table_codes"]:
-            st.button(f"🗺️ {names[pick]} 진단 보기", on_click=_goto_diagnose, args=(pick, s1), type="primary",
+            st.button(f":material/map: {names[pick]} 진단 보기", on_click=_goto_diagnose, args=(pick, s1), type="primary",
                       key="tr_go", icon=":material/arrow_forward:", icon_position="right")
         else:
             st.caption("표에서 지역을 선택하면 진단 화면으로 바로 이동할 수 있습니다.")

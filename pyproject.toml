@@ -1,7 +1,7 @@
 [project]
 name = "silverdrive-korea"
 version = "0.1.0"
-description = "SilverDrive Korea — 전국 고령운전 안전진단 & 면허·차량 통합 가이드 (SKN39 1차 1팀)"
+description = "우리 동네 건강검진 — 전국 고령운전 교통안전 진단 & 면허·차량 통합 가이드 (SKN39 1차 1팀)"
 readme = "README.md"
 requires-python = ">=3.13.17"
 dependencies = [

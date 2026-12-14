@@ -87,7 +87,7 @@ def choropleth(snap: pd.DataFrame, geojson: dict, mode: str, metric: str, select
                 selected=dict(marker=dict(opacity=1)), unselected=dict(marker=dict(opacity=1)), name="필터 밖"))
 
     main_geo = geojson if visible_codes is None else _subset(geojson, d["region_code"])
-    risk_label = d["risk_type_code"].map(lambda c: f"{RISK_TYPES[c]['icon']} {RISK_TYPES[c]['label']}")
+    risk_label = d["risk_type_code"].map(lambda c: RISK_TYPES[c]["label"])
     cd = np.column_stack([
         d["display_name"], d["acc_per_1k_pop65"], d["fatality_rate"], d["elderly_accidents"], d["elderly_deaths"],
         risk_label, d["pop65"], d["elderly_acc_share"]])
@@ -204,7 +204,7 @@ def surge_bars(d: pd.DataFrame, metric: str, start: int, end: int, height: int =
     unit = "건" if is_1k else "%p"
     dec = 2
     d = d.iloc[::-1]  # 가장 큰 값이 위로
-    names = [f"{RISK_TYPES[c]['icon']} {n}" for n, c in zip(d["display_name"], d["risk_type_code"])]
+    names = [f"<span style='color:{RISK_TYPES[c]['color']}'>●</span> {n}" for n, c in zip(d["display_name"], d["risk_type_code"])]
     labels = [f"+{v:.{dec}f}{unit}  ({p:.2f} → {q:.2f})" for v, p, q in zip(d[dcol], d[prev], d[now])]
     fig = go.Figure(go.Bar(
         x=d[dcol], y=names, orientation="h", marker=dict(color=NAVY, cornerradius=4),
@@ -427,7 +427,7 @@ def risk_share_bars(matrix: pd.DataFrame, height: int = 300) -> go.Figure:
         r = RISK_TYPES[code]
         vals = matrix[code].to_numpy()[::-1]
         fig.add_trace(go.Bar(
-            y=years, x=vals, name=f"{r['icon']} {r['label']}", orientation="h",
+            y=years, x=vals, name=r["label"], orientation="h",
             marker=dict(color=r["color"], line=dict(color="#FFFFFF", width=2)),
             text=[f"{v}" for v in vals], textposition="inside", insidetextanchor="middle",
             textfont=dict(color=text_color[code], size=fs - 1),

@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-echo [SilverDrive Korea] 실행 준비 중...
+echo [우리 동네 건강검진] 실행 준비 중...
 if exist ".venv\Scripts\python.exe" goto install
 echo 가상환경 .venv 를 만듭니다. Python 3.11 이상이 필요합니다.
 python -m venv .venv

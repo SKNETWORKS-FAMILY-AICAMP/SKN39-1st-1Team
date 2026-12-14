@@ -6,7 +6,7 @@ import math
 import pandas as pd
 
 from common.constants import METRICS, RISK_TYPES, STAGES, RISK_STAGE_MAP
-from ui.components import esc, josa
+from ui.components import esc, josa, mi
 
 
 def _ratio_phrase(v: float, nat: float, unit: str, dec: int) -> tuple[int, str]:
@@ -37,8 +37,8 @@ def diagnosis_comment(row: pd.Series, prev_row: pd.Series | None = None) -> str:
     if prev_row is not None and prev_row["risk_type_code"] != row["risk_type_code"]:
         risk = RISK_TYPES[row["risk_type_code"]]
         p = RISK_TYPES[prev_row["risk_type_code"]]
-        s += (f"<br><span style='font-size:0.9em;color:#5B6B7F'>📌 {int(prev_row['year'])}년 "
-              f"{p['icon']} {p['label']} → {int(row['year'])}년 {risk['icon']} {josa(risk['label'], '으로/로')} 바뀌었습니다.</span>")
+        s += (f"<br><span style='font-size:0.9em;color:#5B6B7F'>{mi('push_pin')} {int(prev_row['year'])}년 "
+              f"{mi(p['mi'])} {p['label']} → {int(row['year'])}년 {mi(risk['mi'])} {josa(risk['label'], '으로/로')} 바뀌었습니다.</span>")
     return s
 
 
@@ -68,12 +68,12 @@ def compare_summary(a: pd.Series, b: pd.Series, name_a: str, name_b: str) -> lis
         out.append(f"<b>{esc(meta['label'])}</b>: {esc(hi)} {vh:,.{meta['decimals']}f}{meta['unit']} vs "
                    f"{esc(lo)} {vl:,.{meta['decimals']}f}{meta['unit']} → <b>{esc(hi)} 쪽이 {ratio}</b>")
     if a["risk_type_code"] == b["risk_type_code"]:
-        out.append(f"두 지역 모두 <b>{ra['icon']} {esc(ra['label'])}</b> 유형 ({esc(ra['axis'])}) — 같은 대응 단계를 공유합니다.")
+        out.append(f"두 지역 모두 <b>{mi(ra['mi'])} {esc(ra['label'])}</b> 유형 ({esc(ra['axis'])}) — 같은 대응 단계를 공유합니다.")
     else:
         sa = [STAGES[s]["short"] for r_, s, p in sorted(RISK_STAGE_MAP, key=lambda t: t[2]) if r_ == a["risk_type_code"]]
         sb = [STAGES[s]["short"] for r_, s, p in sorted(RISK_STAGE_MAP, key=lambda t: t[2]) if r_ == b["risk_type_code"]]
-        out.append(f"위험 구조가 다릅니다: {esc(name_a)}는 <b style='color:{ra['ink']}'>{ra['icon']} {esc(ra['label'])}</b>"
-                   f"({esc(ra['axis'])}), {esc(name_b)}는 <b style='color:{rb['ink']}'>{rb['icon']} {esc(rb['label'])}</b>"
+        out.append(f"위험 구조가 다릅니다: {esc(name_a)}는 <b style='color:{ra['ink']}'>{mi(ra['mi'])} {esc(ra['label'])}</b>"
+                   f"({esc(ra['axis'])}), {esc(name_b)}는 <b style='color:{rb['ink']}'>{mi(rb['mi'])} {esc(rb['label'])}</b>"
                    f"({esc(rb['axis'])}). 우선 안내할 정보도 <b>{esc(' · '.join(sa))}</b> ↔ <b>{esc(' · '.join(sb))}</b>로 달라집니다.")
     return out
 
@@ -99,7 +99,7 @@ def trend_insights(changes: pd.DataFrame, transitions: pd.DataFrame, streak: pd.
     n_worse = len(transitions)
     to_r1 = int((transitions["risk_type_code"] == "R1_COMPLEX").sum())
     out.append(f"{start}→{end}년 위험유형이 더 나빠진 곳은 <b>{n_worse}곳</b>, 그중 <b>{to_r1}곳</b>이 "
-               f"<b style='color:{RISK_TYPES['R1_COMPLEX']['ink']}'>⛔ 복합 고위험</b>으로 들어왔습니다.")
+               f"<b style='color:{RISK_TYPES['R1_COMPLEX']['ink']}'>{mi(RISK_TYPES['R1_COMPLEX']['mi'])} 복합 고위험</b>으로 들어왔습니다.")
     up = changes[changes["delta_acc_per_1k"] > 0]
     out.append(f"229곳 중 <b>{len(up)}곳</b>에서 65세 이상 1,000명당 사고가 늘었습니다 "
                f"(중앙값 {changes['delta_acc_per_1k'].median():+.2f}건).")
@@ -111,7 +111,7 @@ def trend_insights(changes: pd.DataFrame, transitions: pd.DataFrame, streak: pd.
         out.append(f"1,000명당 사고가 <b>3년 이상 연속 증가</b>한 곳 {len(long)}곳 — 예: {txt}")
     g = view[(view["display_name"] == "전남 곡성군")].sort_values("year")
     if len(g):
-        seq = " → ".join(f"{int(r.year) % 100:02d}년 {RISK_TYPES[r.risk_type_code]['icon']}" for r in g.itertuples())
-        out.append(f"<b>전남 곡성군</b>은 2020~2024년 내내 ⚠️ 치명사고 주의였다가 2025년 1,000명당 사고가 전국 평균을 넘어 "
-                   f"<b>⛔ 복합 고위험</b>으로 바뀌었습니다 ({seq}).")
+        seq = " → ".join(f"{int(r.year) % 100:02d}년 {mi(RISK_TYPES[r.risk_type_code]['mi'])}" for r in g.itertuples())
+        out.append(f"<b>전남 곡성군</b>은 2020~2024년 내내 {mi(RISK_TYPES['R2_FATAL']['mi'])} 치명사고 주의였다가 2025년 1,000명당 사고가 전국 평균을 넘어 "
+                   f"<b>{mi(RISK_TYPES['R1_COMPLEX']['mi'])} 복합 고위험</b>으로 바뀌었습니다 ({seq}).")
     return out
