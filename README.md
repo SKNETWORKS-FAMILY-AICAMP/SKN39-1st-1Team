@@ -20,7 +20,7 @@
 | 윤지수 | 데이터 수집 · 크롤링 · DB 초안 일부 설계 | [@0ir4mr3pu5](https://github.com/0ir4mr3pu5) |
 | 정환진 | 데이터 전처리 · 분석 | [@zeronine714](https://github.com/zeronine714) |
 | 조현진 | 데이터 수집 및 전처리 · Streamlit 기반 UI 개선 | [@elviscabar](https://github.com/elviscabar) |
-| 조휘지 | Streamlit 화면 구현 | [@glanceme89-collab](https://github.com/glanceme89-collab) |
+| 조휘지 | 시연영상  | [@glanceme89-collab](https://github.com/glanceme89-collab) |
 
 작업 흐름: 기획 · DB 설계 → 수집 · 크롤링 → 전처리 · 분석 → 서비스 화면
 
