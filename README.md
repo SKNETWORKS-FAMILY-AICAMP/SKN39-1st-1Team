@@ -11,7 +11,7 @@
 
 | 이름 | 역할 | GitHub |
 |---|---|---|
-| 손민우 |  | [@pokemm33](https://github.com/pokemm33) |
+| 손민우 | PM · DB 설계 · steamlit 설계 · 검수 | [@pokemm33](https://github.com/pokemm33) |
 | 윤지수 | (예: 데이터 수집 · 크롤링) | [@0ir4mr3pu5](https://github.com/0ir4mr3pu5) |
 | 정환진 | (예: 전처리 · 분석) | [@zeronine714](https://github.com/zeronine714) |
 | 조현진 | (예: Streamlit 화면) | [@elviscabar](https://github.com/elviscabar) |
