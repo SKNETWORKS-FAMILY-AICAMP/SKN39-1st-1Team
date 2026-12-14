@@ -3,9 +3,9 @@
 **우리 동네 교통안전, 검진 결과를 확인해보세요.**
 전국 229개 시군구 고령운전 교통안전 진단 & 면허·차량 통합 안내 서비스 — SKN39 1차 프로젝트 1팀
 
-[![시연 영상](https://img.youtube.com/vi/cprKSFWFlSw/hqdefault.jpg)](https://youtu.be/cprKSFWFlSw)
+[![시연 영상](https://img.youtube.com/vi/DaXu8No-aDw/sddefault.jpg)](https://www.youtube.com/watch?v=DaXu8No-aDw)
 
-[시연 영상 보기 (YouTube, 2분 58초)](https://youtu.be/cprKSFWFlSw) · 발표 자료 [`docs/발표자료/고령운전자_교통안전_v6.pptx`](docs/발표자료/고령운전자_교통안전_v6.pptx)
+[시연 영상 보기 (YouTube, 2분 58초)](https://www.youtube.com/watch?v=DaXu8No-aDw) · 발표 자료 [`docs/발표자료/고령운전자_교통안전_v6.pptx`](docs/발표자료/고령운전자_교통안전_v6.pptx)
 
 
 ---
@@ -228,11 +228,11 @@ python docs/build_docs.py         # ERD 이미지 · DB 설계서 PDF 다시 만
 
 ### 시연 영상
 
-[![시연 영상](https://img.youtube.com/vi/cprKSFWFlSw/hqdefault.jpg)](https://youtu.be/cprKSFWFlSw)
+[![시연 영상](https://img.youtube.com/vi/DaXu8No-aDw/sddefault.jpg)](https://www.youtube.com/watch?v=DaXu8No-aDw)
 
 - 전체 영상 (2분 58초): https://youtu.be/cprKSFWFlSw
-- [1:06](https://youtu.be/cprKSFWFlSw?t=66) 서울 강남구(R3 도심 다발형) vs 전남 나주시(R1 복합 고위험) 비교
-- [2:40](https://youtu.be/cprKSFWFlSw?t=160) 데이터 · 방법론 — 정합성 검사 화면 (영상은 CSV 모드로 촬영해 CSV 검사 38개가 보입니다)
+- [1:06](https://www.youtube.com/watch?v=DaXu8No-aDw&t=66s) 서울 강남구(R3 도심 다발형) vs 전남 나주시(R1 복합 고위험) 비교
+- [2:40](https://www.youtube.com/watch?v=DaXu8No-aDw&t=160s) 데이터 · 방법론 — 정합성 검사 화면 (영상은 CSV 모드로 촬영해 CSV 검사 38개가 보입니다)
 
 ### 화면
 
