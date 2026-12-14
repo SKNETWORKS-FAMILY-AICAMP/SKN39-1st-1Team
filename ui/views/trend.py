@@ -47,51 +47,44 @@ def render() -> None:
 
     # ── 4사분면 ─────────────────────────────────────────────────────────
     st.space("small")
-    yk, ycb = ui.bind("tr_year", LATEST_YEAR, YEARS)
     hk, hcb = ui.bind("tr_highlight", [], codes)
     tk, tcb = ui.bind("tr_traj", True)
     with st.container(border=True, key="card_quadrant"):
-        ui.section("위험 4사분면", "중앙은 선택 연도의 전국 평균 · 큰 점은 선택 연도 · 작은 점은 연도별 관측값")
-        c1, c2, c3 = st.columns([1.2, 1.6, 1], vertical_alignment="bottom")
-        with c1:
-            st.select_slider("연도", YEARS, key=yk, on_change=ycb)
+        ui.section("위험 4사분면 · 2020–2025 6년 평균",
+                   "중앙 = 6년 전국 평균 · 지역을 고르면 그 지역의 6년 평균(큰 점)과 연도별 궤적이 표시됩니다")
+        c2, c3 = st.columns([2.2, 1], vertical_alignment="bottom")
         with c2, st.container(key="trend_regions"):
             st.multiselect("표시할 지역", codes, format_func=lambda c: names[c], key=hk, on_change=hcb,
-                           max_selections=6, placeholder="지역을 골라 궤적을 그려 보세요")
+                           max_selections=6, placeholder="지역을 골라 강조하고 궤적을 그려 보세요")
         with c3:
-            st.toggle(f"소표본 제외 (사고 {MIN_SAMPLE_DEFAULT}건 미만)", key=mk, on_change=mcb,
-                      help="사고가 적은 곳은 사망 1명만으로 치사율이 크게 흔들립니다. 기본값으로 제외합니다.")
+            st.toggle(f"소표본 제외 (사고 {MIN_SAMPLE_DEFAULT}건 미만 연도)", key=mk, on_change=mcb,
+                      help="사고가 적은 해는 사망 1명만으로 치사율이 크게 흔들립니다. 궤적에서 그 해의 점을 뺍니다.")
             st.toggle("궤적 표시", key=tk, on_change=tcb)
-        year = int(ui.ctx("tr_year"))
         min_acc = MIN_SAMPLE_DEFAULT if ui.ctx("tr_min") else 0
-        snap = store.snapshot(year)
+        avg, nat_x, nat_y = store.six_year_average()
         highlights = ui.ctx("tr_highlight") or []
-        selected = snap[snap["region_code"].isin(highlights)]
-        shown = selected[selected["elderly_accidents"] >= min_acc]
-        nat_x = float(snap["nat_acc_per_1k_pop65"].iloc[0])
-        nat_y = float(snap["nat_fatality_rate"].iloc[0])
-        if not highlights:
-            st.info("비교할 지역을 선택하면 점과 궤적이 표시됩니다.")
-        else:
+        selected = avg[avg["region_code"].isin(highlights)].assign(year=float("nan"))
+        if highlights:
             css = []
             for index in range(len(highlights)):
                 color = charts.REGION_COLORS[index]
                 selector = f'.st-key-trend_regions [data-tag-index="{index}"]'
                 css.append(f"{selector} {{background-color:{color} !important;color:white !important;}}")
             st.html("<style>" + "".join(css) + "</style>")
-            traj = None
-            if ui.ctx("tr_traj"):
-                v = store.view()
-                traj = v[v["region_code"].isin(highlights)].copy()
-                # Keep excluded years as gaps instead of drawing through missing observations.
-                traj.loc[traj["elderly_accidents"] < min_acc, ["acc_per_1k_pop65", "fatality_rate"]] = float("nan")
-            fig = charts.quadrant(shown, nat_x, nat_y, highlights, traj)
-            st.plotly_chart(fig, width="stretch", theme=None, config=ui.plotly_config("risk_quadrant"),
-                            key="tr_quadrant", alt=f"{year}년 전국 평균 대비 선택 지역의 위험 변화")
-            omitted = selected.loc[selected["elderly_accidents"] < min_acc, "display_name"].tolist()
-            if omitted:
-                st.caption(f"{year}년 사고 {min_acc}건 미만으로 해당 연도 점 제외 · " + ", ".join(omitted))
-            ui.source_note(f"{year}년 전국 평균 · 1,000명당 {nat_x:.2f}건 · 치사율 {nat_y:.2f}%")
+        traj = None
+        if highlights and ui.ctx("tr_traj"):
+            v = store.view()
+            traj = v[v["region_code"].isin(highlights)].copy()
+            # Keep excluded years as gaps instead of drawing through missing observations.
+            traj.loc[traj["elderly_accidents"] < min_acc, ["acc_per_1k_pop65", "fatality_rate"]] = float("nan")
+        fig = charts.quadrant(selected, nat_x, nat_y, highlights, traj,
+                              point_label="6년 평균 (사고·사망은 6년 합계)")
+        st.plotly_chart(fig, width="stretch", theme=None, config=ui.plotly_config("risk_quadrant"),
+                        key="tr_quadrant", alt="2020–2025년 6년 평균 기준 선택 지역의 위험 4사분면")
+        if not highlights:
+            st.caption("위의 '표시할 지역'에서 지역을 고르면 사분면에 표시됩니다.")
+        ui.source_note(f"2020–2025 6년 전국 평균 · 1,000명당 {nat_x:.2f}건 · 치사율 {nat_y:.2f}% "
+                       "(6년 합계 사고 ÷ 6년 합계 65세 이상 인구 · 6년 합계 사망 ÷ 6년 합계 사고)")
 
     # ── 위험유형 구성 변화 ─────────────────────────────────────────────
     st.space("small")

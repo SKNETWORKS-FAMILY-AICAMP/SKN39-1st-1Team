@@ -148,7 +148,9 @@ REGION_COLORS = ("#155DA3", "#AC420B", "#007562", "#873CA0", "#995000", "#9F325B
 
 
 def quadrant(snap: pd.DataFrame, nat_x: float, nat_y: float, highlights: list[str],
-             traj: pd.DataFrame | None, height: int = 550) -> go.Figure:
+             traj: pd.DataFrame | None, height: int = 550, point_label: str = "") -> go.Figure:
+    """snap = 선택 지역의 큰 점, traj = 연도별 궤적.
+    point_label 을 주면 큰 점의 hover 에 연도 대신 이 글자(예: '6년 평균')를 쓴다."""
     fig = go.Figure()
     xcol, ycol = "acc_per_1k_pop65", "fatality_rate"
     x_span = y_span = 0.5
@@ -170,7 +172,8 @@ def quadrant(snap: pd.DataFrame, nat_x: float, nat_y: float, highlights: list[st
                 line=dict(color=color, width=2.5, shape="spline", smoothing=0.65),
                 marker=dict(color=color, size=7 if is_history else 13, line=dict(color="white", width=1)),
                 customdata=data[["year", xcol, ycol, "elderly_accidents", "elderly_deaths"]].values,
-                hovertemplate=f"<b>{name}</b> · %{{customdata[0]:.0f}}년<br>"
+                hovertemplate=f"<b>{name}</b> · " + (point_label if (point_label and not is_history) else "%{customdata[0]:.0f}년")
+                              + "<br>"
                               "1,000명당 사고 %{customdata[1]:.2f}건 · 치사율 %{customdata[2]:.2f}%"
                               "<br>사고 %{customdata[3]:,.0f}건 · 사망 %{customdata[4]:,.0f}명<extra></extra>"))
     for code, right, top in (("R1_COMPLEX", True, True), ("R2_FATAL", False, True),

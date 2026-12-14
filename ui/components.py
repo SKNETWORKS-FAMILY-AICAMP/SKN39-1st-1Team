@@ -153,6 +153,17 @@ _BASE_CSS = """
 .sd-eyebrow.sd-brand .sd-mi{font-size:1.45rem;}
 .sd-eyebrow.sd-brand .sd-brand-name{font-size:1.18rem; font-weight:800; letter-spacing:-0.01em; color:var(--sd-navy);}
 .sd-eyebrow.sd-brand .sd-brand-sub{font-weight:600; color:var(--sd-ink2);}
+/* 앱 아이콘 로고 — 기본(large)보다 크게 */
+[data-testid="stSidebarHeader"]{height:auto; min-height:4.25rem; align-items:center;}
+img[data-testid="stSidebarLogo"]{height:3.25rem !important; max-height:3.25rem !important; max-width:15.5rem !important;}
+img[data-testid="stHeaderLogo"]{height:2.6rem !important; max-height:2.6rem !important;}
+/* 홈 장식 그림 */
+.sd-hero-art{display:flex; justify-content:center; align-items:center; height:100%;}
+.sd-hero-art img{width:100%; max-width:230px; aspect-ratio:1/1; border-radius:50%;
+  box-shadow:0 10px 28px rgba(31,58,95,.12); border:4px solid #fff;}
+.sd-persona-head{display:flex; align-items:center; gap:12px; margin-bottom:8px;}
+.sd-persona-head img{width:58px; height:58px; border-radius:50%; flex:none;
+  border:2px solid var(--sd-hair); background:#fff;}
 .sd-hero h1{font-size:2.05rem; line-height:1.25; font-weight:800; color:var(--sd-ink); margin:12px 0 6px 0; padding:0;}
 .sd-hero p{font-size:1.02rem; color:var(--sd-ink2); margin:0; line-height:1.6;}
 .sd-hero-row{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 18px; margin:12px 0 6px 0;}
@@ -275,6 +286,15 @@ html{font-size:18.5px !important;}
 [data-testid="stMarkdownContainer"] p, [data-testid="stMarkdownContainer"] li{font-size:1.04rem;}
 </style>
 """
+
+
+@st.cache_data(show_spinner=False)
+def asset_uri(name: str) -> str:
+    """ui/assets 안의 그림을 st.html에서 쓸 수 있는 data URI로 바꾼다."""
+    import base64
+    from common import paths
+    data = (paths.ASSETS_DIR / name).read_bytes()
+    return "data:image/png;base64," + base64.b64encode(data).decode()
 
 
 def inject_css(big_text: bool = False) -> None:
