@@ -1,0 +1,93 @@
+erDiagram
+    sido_master ||--o{ sigungu_master : "sido_code"
+    sido_master ||--o{ sido_elderly_license : "sido_code"
+    sido_master ||--o{ sido_owner_age_reg : "sido_code"
+    sigungu_master ||--o{ district_pop_vehicle : "region_code"
+    sigungu_master ||--o{ district_accidents : "region_code"
+    risk_types ||--o{ risk_stage_map : "risk_type_code"
+    faq_stages ||--o{ risk_stage_map : "stage_code"
+    faq_stages ||--o{ faq_items : "stage_code"
+
+    sido_master {
+        CHAR(2) sido_code PK
+        VARCHAR(20) sido_name UK "NOT NULL"
+        VARCHAR(4) sido_short "NOT NULL"
+        VARCHAR(10) sido_type "NOT NULL"
+        CHAR(2) geo_prefix "NOT NULL"
+        TINYINT sort_order "NOT NULL"
+    }
+    sigungu_master {
+        CHAR(4) region_code PK
+        CHAR(2) sido_code FK "NOT NULL"
+        VARCHAR(20) sigungu_name "NOT NULL"
+        CHAR(1) admin_unit "NOT NULL"
+        VARCHAR(30) display_name "NOT NULL"
+        VARCHAR(80) geojson_key
+    }
+    risk_types {
+        VARCHAR(12) risk_type_code PK
+        VARCHAR(20) risk_label "NOT NULL"
+        VARCHAR(30) risk_axis "NOT NULL"
+        VARCHAR(8) risk_icon "NOT NULL"
+        CHAR(7) color_hex "NOT NULL"
+        VARCHAR(200) risk_summary "NOT NULL"
+        TINYINT sort_order "NOT NULL"
+    }
+    faq_stages {
+        CHAR(2) stage_code PK
+        VARCHAR(40) stage_name "NOT NULL"
+        VARCHAR(20) stage_short "NOT NULL"
+        VARCHAR(8) stage_icon "NOT NULL"
+        VARCHAR(200) stage_desc "NOT NULL"
+        TINYINT sort_order "NOT NULL"
+    }
+    risk_stage_map {
+        VARCHAR(12) risk_type_code PK,FK
+        CHAR(2) stage_code PK,FK
+        TINYINT recommend_priority "NOT NULL"
+    }
+    district_pop_vehicle {
+        CHAR(4) region_code PK,FK
+        SMALLINT year PK
+        INT pop65 "NOT NULL"
+        INT total_vehicles "NOT NULL"
+    }
+    district_accidents {
+        CHAR(4) region_code PK,FK
+        SMALLINT year PK
+        INT all_accidents "NOT NULL"
+        INT elderly_accidents "NOT NULL"
+        INT elderly_deaths "NOT NULL"
+        INT elderly_injuries "NOT NULL"
+    }
+    sido_elderly_license {
+        CHAR(2) sido_code PK,FK
+        SMALLINT year PK
+        INT total_license "NOT NULL"
+        INT license65 "NOT NULL"
+        INT license75 "NOT NULL"
+        DECIMAL(5_2) license65_ratio "NOT NULL"
+    }
+    sido_owner_age_reg {
+        CHAR(2) sido_code PK,FK
+        SMALLINT year PK
+        INT reg_60s "NOT NULL"
+        INT reg_70s "NOT NULL"
+        INT reg_80s "NOT NULL"
+        INT reg_90plus "NOT NULL"
+    }
+    faq_items {
+        VARCHAR(10) faq_id PK
+        VARCHAR(40) orig_faq_id "NOT NULL"
+        VARCHAR(30) company "NOT NULL"
+        VARCHAR(10) crawl_type "NOT NULL"
+        CHAR(2) stage_code FK "NOT NULL"
+        VARCHAR(40) category "NOT NULL"
+        VARCHAR(100) tags "NOT NULL"
+        VARCHAR(500) question "NOT NULL"
+        TEXT answer_masked "NOT NULL"
+        VARCHAR(500) source_url "NOT NULL"
+        DATETIME collected_at
+        TINYINT(1) is_core "NOT NULL"
+        SMALLINT priority_score "NOT NULL"
+    }
